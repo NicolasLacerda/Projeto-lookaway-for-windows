@@ -1,0 +1,34 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/downloads/v0.1.4/GazeOff-windows-x64.msi",
+      "destination": "https://z4gs7ictipejmynu.public.blob.vercel-storage.com/downloads/v0.1.4/GazeOff-windows-x64-FVV0a8lCJMyFbyZvdore5X19maBbyu.msi",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/v0.1.4/GazeOff-windows-x64-setup.exe",
+      "destination": "https://z4gs7ictipejmynu.public.blob.vercel-storage.com/downloads/v0.1.4/GazeOff-windows-x64-setup.exe",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/downloads/v0.1.3/GazeOff-windows-x64.exe",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"GazeOff-windows-x64.exe\""
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}

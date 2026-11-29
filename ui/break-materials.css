@@ -1,0 +1,37 @@
+.break-material {
+  --material-base:#353740;
+  background-color:var(--material-base);
+  background-size:192px 192px;
+  background-blend-mode:soft-light;
+}
+.break-material[data-texture="linen"] {
+  --material-base:#383b42;
+  background-image:url('assets/materials/linen.png');
+}
+.break-material[data-texture="leather"] {
+  --material-base:#714627;
+  background-size:520px 520px;
+  background-image:url('assets/materials/leather.png');
+}
+.break-material[data-texture="metal"] {
+  --material-base:#50525a;
+  background-image:url('assets/materials/metal.png'),linear-gradient(104deg,#34353a,#68686e 24%,#44444a 53%,#6a6b70 85%,#484a51);
+  background-size:192px 192px,100% 100%;
+  background-blend-mode:overlay,normal;
+}
+.break-material[data-texture="leather"][data-color="black"]{--material-base:#2d2b2d}
+.break-material[data-texture="leather"][data-color="blue"]{--material-base:#29394e}
+.break-material[data-texture="mat"]{
+  --material-base:#244653;
+  background-image:linear-gradient(90deg,#d1effa35 1px,transparent 1px),linear-gradient(#d1effa35 1px,transparent 1px),
+    linear-gradient(90deg,#c0ecf71e 1px,transparent 1px),linear-gradient(#c0ecf71e 1px,transparent 1px),
+    repeating-linear-gradient(45deg,transparent 0 150px,#d1effa15 150px 151px,transparent 151px 300px),url('assets/materials/linen.png');
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px,100% 100%,192px 192px;
+  background-blend-mode:normal,normal,normal,normal,normal,soft-light;
+}
+.break-material[data-texture="mat"][data-color="blue"]{--material-base:#293f5e}
+.break-material[data-texture="mat"][data-color="green"]{--material-base:#315747}
+.break-material[data-texture="mat"][data-color="red"]{--material-base:#743f47}
+.break-material[data-texture="mat"][data-color="purple"]{--material-base:#51415e}
+.break-material[data-texture="mat"]:is([data-color="slate"],[data-color="gray"]){--material-base:#50535b}
+.break-material[data-texture="mat"][data-color="black"]{--material-base:#22262b}

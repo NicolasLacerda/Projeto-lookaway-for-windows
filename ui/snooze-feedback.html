@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Snooze status</title><style>
+*{box-sizing:border-box}html,body{background:transparent;margin:0;overflow:hidden}body{padding:5px;font:600 13px/1.2 "Segoe UI Variable Text","Segoe UI",sans-serif}
+#chip{width:max-content;max-width:225px;display:flex;gap:9px;align-items:center;padding:7px 12px 7px 7px;border-radius:13px;color:#f6f5f9;background:#312d37ee;border:1px solid #ffffff2e;box-shadow:0 2px 6px #0003}
+:root[data-theme=light] #chip{color:#2a2630;background:#fffcf4ed;border-color:#ffffff60}#icon{display:grid;place-items:center;background:linear-gradient(145deg,#96959a,#69636f);color:white;width:27px;height:27px;border-radius:8px;font-weight:700;letter-spacing:-1px}
+#chip.out{animation:out .25s ease-in forwards}@keyframes out{to{opacity:0;transform:scale(.82) translateY(3px)}}
+</style></head><body><div id="chip"><span id="icon">Zᶻ</span><span id="text"></span></div>
+<script>
+const w=window.__TAURI__.window.getCurrentWindow(),chip=document.getElementById('chip');
+let fade,hide;
+window.__TAURI__.event.listen('snooze-feedback',({payload:p})=>{
+ clearTimeout(fade);clearTimeout(hide);document.documentElement.dataset.theme=p.theme;
+ document.getElementById('text').textContent=p.label;document.getElementById('icon').textContent=p.icon||'Zᶻ';chip.classList.remove('out');
+ fade=setTimeout(()=>chip.classList.add('out'),2100);hide=setTimeout(()=>w.hide(),2400);
+});
+</script></body></html>

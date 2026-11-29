@@ -1,0 +1,2 @@
+#desktopActivitySettings .group-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#desktopActivitySettings select{width:auto;max-width:50%}

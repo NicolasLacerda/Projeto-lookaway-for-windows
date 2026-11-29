@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="color-scheme" content="dark light"><title>Desktop activity</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--fill:#222127f5;--ink:#fff7fb;--sub:#c8becb;--line:#ffffff29;--btn:#ffffff12;--accent:#f8a5ce}
+:root[data-theme=light]{color-scheme:light;--fill:#fcf7fcf7;--ink:#231a25;--sub:#6d606d;--line:#321a321f;--btn:#2e173110;--accent:#a94a82}
+html,body{margin:0;height:100%;width:100%;overflow:hidden;background:transparent;font:500 13px/1.2 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--ink);user-select:none}
+body{padding:4px}
+article{height:100%;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 11px;border-radius:19px;background:linear-gradient(155deg,#ffffff0c,transparent 55%),var(--fill);border:1px solid var(--line);box-shadow:inset 0 .5px 0 #ffffff1b,0 1px 4px #0003}
+.ring{width:36px;height:36px;flex:none;color:var(--accent)}
+.track,.progress{fill:none;stroke-width:2.5}.track{stroke:var(--line)}.progress{stroke:currentColor;stroke-linecap:round;transition:stroke-dashoffset .32s ease}
+.eye{fill:none;stroke:currentColor;stroke-width:1.65}
+.readout{flex:1;min-width:0}.label,.digits{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.label{font-size:11px;font-weight:600;color:var(--sub);line-height:1.25}.digits{font-size:20px;font-weight:650;line-height:1.06;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+button{display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);width:29px;height:29px;background:var(--btn);color:var(--ink);cursor:pointer;flex:none}
+button[hidden]{display:none}button svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button:hover{background:var(--line)}button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#close{width:22px;height:26px;border:0;background:transparent;color:var(--sub)}#close:hover{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<article aria-label="GazeOff desktop activity">
+  <svg class="ring" viewBox="0 0 38 38" aria-hidden="true">
+    <circle class="track" cx="19" cy="19" r="16"/>
+    <circle class="progress" id="progress" cx="19" cy="19" r="16" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 19 19)"/>
+    <path class="eye" d="M8.8 19s3.8-5.8 10.2-5.8S29.2 19 29.2 19s-3.8 5.8-10.2 5.8S8.8 19 8.8 19Z"/><circle cx="19" cy="19" r="2.8" fill="currentColor"/>
+  </svg>
+  <div class="readout"><span class="label" id="label">Next break</span><span class="digits" id="time" role="timer">—</span></div>
+  <button id="quick" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="glyph"/></svg></button>
+  <button id="close" type="button" aria-label="Hide desktop activity" title="Hide desktop activity"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9"/></svg></button>
+</article>
+<script>
+const actions={
+  start:['Take a break now','break_now','M6 3.7 16 10 6 16.3Z'],
+  resume:['Resume timer','toggle_pause','M6 3.7 16 10 6 16.3Z'],
+  skip:['Skip break','skip_break','m4 4 7 6-7 6m10-12v12'],
+  end:['End break','skip_break','m3.5 10 4 4 9-9'],
+  early:['End break','end_break_early','m3.5 10 4 4 9-9'],
+  settings:['Open settings','open_settings','m3.5 5 13 0m-13 5h13m-13 5h13M7 3v4m6 1v4m-4 1v4']
+};
+const $=id=>document.getElementById(id), api=window.__TAURI__?.core;
+let action=null;
+function render(p){
+  document.documentElement.dataset.theme=p.theme;
+  $('label').textContent=p.label;$('label').title=p.label;
+  const sec=p.seconds;
+  $('time').textContent=sec==null?'Paused':String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  $('progress').style.strokeDashoffset=String(100-100*p.progress);
+  action=actions[p.action];
+  $('quick').hidden=!action;
+  if(action){$('quick').title=action[0];$('quick').setAttribute('aria-label',action[0]);$('glyph').setAttribute('d',action[2]);}
+  const dismiss=p.kind==='preview'?'Close preview':'Hide desktop activity';
+  $('close').title=dismiss;$('close').setAttribute('aria-label',dismiss);
+}
+window.__TAURI__?.event.listen('desktop-activity',({payload})=>render(payload));
+$('quick').onclick=()=>{if(action)api?.invoke(action[1]);};
+$('close').onclick=()=>api?.invoke('dismiss_desktop_activity');
+addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>

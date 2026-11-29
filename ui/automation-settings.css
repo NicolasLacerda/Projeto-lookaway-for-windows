@@ -1,0 +1,26 @@
+.automation-group{margin-top:28px;line-height:1.4}
+.automation-group .group-title{margin:0 0 8px}
+.automation-group .au-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--c-rule,#ffffff21)}
+.automation-group .au-row>div:first-child{min-width:0}
+.automation-group .au-name{font-weight:600;overflow-wrap:anywhere}
+.automation-group .au-detail,.automation-dialog .au-detail{color:var(--c-ink-soft,#bbb);font-size:12px}
+.automation-group .au-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0}
+.automation-group .au-actions input[type=number]{width:54px}.automation-group select,.automation-group input[type=time]{color:inherit;background:var(--c-hover,#8882);border:1px solid var(--c-rule,#8885);border-radius:6px;padding:4px}
+.automation-group option{background:Canvas;color:CanvasText}.row[hidden]{display:none!important}
+.automation-group button,.automation-dialog button{font:inherit;font-size:13px;border:1px solid var(--c-rule,#8885);border-radius:7px;background:var(--c-hover,#8882);color:inherit;padding:5px 10px;cursor:pointer}
+.automation-group button:hover,.automation-dialog button:hover{background:var(--c-rule,#8884)}
+.automation-group .au-add{margin-top:9px}
+.automation-group .au-shortcut{min-width:108px;font-variant-numeric:tabular-nums}
+.automation-dialog{border:1px solid #8885;background:#28282d;color:#f6f5fa;width:min(410px,94vw);max-height:90vh;margin:auto;border-radius:16px;padding:22px;box-shadow:0 16px 60px #0005;color-scheme:dark;font:14px/1.4 "Segoe UI",sans-serif}
+:root[data-theme=light] .automation-dialog{background:#fafafa;color:#25242b;color-scheme:light}
+.automation-dialog::backdrop{background:#0005}.automation-dialog h2{font:600 19px/1.2 "Segoe UI",sans-serif;margin:0 0 18px}
+.automation-dialog form{display:grid;gap:13px}.automation-dialog label:not(.au-check){display:grid;gap:4px;font-size:13px;font-weight:500}
+.automation-dialog input:not([type=checkbox]),.automation-dialog select{appearance:auto;border:1px solid #8886;background:transparent;color:inherit;font:14px "Segoe UI",sans-serif;padding:7px 9px;border-radius:7px;width:100%;min-width:0}.automation-dialog option{background:Canvas;color:CanvasText}
+.automation-dialog .au-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.automation-dialog fieldset{border:0;margin:0;padding:0}.automation-dialog legend{margin-bottom:5px}
+.automation-dialog .au-days{display:flex;gap:4px;flex-wrap:wrap}.automation-dialog .au-days label{display:block;cursor:pointer}.au-days input{position:absolute;opacity:0}
+.automation-dialog .au-days span{display:block;border:1px solid #8886;border-radius:7px;padding:5px 7px;font-size:12px}.au-days input:checked+span{background:#b9a4eb;color:#21153d}.au-days input:focus-visible+span{outline:2px solid currentColor}
+.automation-dialog footer{display:flex;align-items:center;gap:6px;margin-top:8px}.automation-dialog .au-spacer{flex:1}.automation-dialog button[type=submit]{background:#cdb9ff;color:#271b43}
+.au-error{color:#e98883;font-size:12px}.au-error:empty{display:none}
+.automation-group details{margin:12px 0 0}.automation-group summary{cursor:pointer;font-size:13px}
+.automation-group details p{margin:8px 0}.automation-group details code{display:block;padding:8px 10px;background:var(--c-hover,#8882);border-radius:7px;overflow-wrap:anywhere}

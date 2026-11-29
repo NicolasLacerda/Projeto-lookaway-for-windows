@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark light"><title>Welcome to GazeOff</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;margin:0}body{color-scheme:dark;background:radial-gradient(ellipse at 18% 0,#4b344d,transparent 50%),#232125;color:#f8f5f9;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif}
+body.light{color-scheme:light;background:radial-gradient(ellipse at 18% 0,#f3def0,transparent 52%),#f5f3f7;color:#29232d}
+.bar{height:34px;display:flex;justify-content:flex-end}.bar button{background:none;border:0;color:inherit;font-size:20px;width:44px}.bar button:hover{background:#c34052;color:white}
+main{height:calc(100% - 34px);max-width:610px;margin:0 auto;padding:15px 40px 25px;display:flex;flex-direction:column;justify-content:center}
+header{display:flex;align-items:center;gap:18px;margin-bottom:18px}header img{width:72px;height:72px}
+h1{font-weight:650;font-size:30px;letter-spacing:-.04em;line-height:1.13;margin:0 0 4px}p{margin:0;opacity:.75}
+fieldset{margin:0 0 14px;padding:0;border:0}legend{font-weight:650;margin-bottom:6px}
+.row{background:#8b78871c;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;gap:12px}.row:first-of-type{border-radius:10px 10px 0 0}.row:last-of-type{border-radius:0 0 10px 10px}.row+.row{border-top:1px solid #8882}
+input{accent-color:#cc6fb9;width:17px;height:17px}select,button{color:inherit;font:inherit;cursor:pointer}select{background:Canvas;border:1px solid #8885;padding:3px 8px;border-radius:5px}
+footer{display:flex;gap:9px;align-items:center;justify-content:flex-end;margin-top:14px}footer button{border:1px solid #8884;background:#8881;border-radius:7px;padding:7px 14px}.primary{background:#cb78ba;color:#201422;font-weight:650}.hint{font-size:12px;opacity:.7}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d37ac3;outline-offset:2px}
+</style></head><body>
+<div class="bar" data-tauri-drag-region><button id="close" aria-label="Close">×</button></div>
+<main><header><img src="assets/gazeoff.svg" alt=""><div><h1>Welcome to GazeOff</h1><p>Choose when to rest your eyes and reset your posture.</p></div></header>
+<fieldset><legend>Your reminders</legend>
+<label class="row">Take a screen break every <select id="interval"><option value="600">10 minutes</option><option value="1200">20 minutes</option><option value="1800">30 minutes</option><option value="2700">45 minutes</option><option value="3600">60 minutes</option></select></label>
+<label class="row">Break duration <select id="short"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option></select></label>
+<label class="row">Remind me to blink <input id="blink" type="checkbox"></label>
+<label class="row">Remind me to fix my posture <input id="posture" type="checkbox"></label></fieldset>
+<p class="hint">Click the eye in the Windows tray to see your countdown, snooze a break or open settings.</p>
+<footer><button id="settings">Open settings</button><button class="primary" id="start">Start GazeOff</button></footer></main>
+<script>
+const {invoke}=window.__TAURI__.core,$=id=>document.getElementById(id);
+async function load(){const s=await invoke('get_settings'); document.body.classList.toggle('light',(s.app_theme==='light'||s.app_theme==='system'&&matchMedia('(prefers-color-scheme: light)').matches));
+  if(![...$('interval').options].some(o=>+o.value===s.interval_secs))$('interval').add(new Option(s.interval_secs+' seconds',s.interval_secs));
+  if(![...$('short').options].some(o=>+o.value===s.short_secs))$('short').add(new Option(s.short_secs+' seconds',s.short_secs));
+  $('short').value=s.short_secs;
+  $('interval').value=s.interval_secs; $('blink').checked=s.blink; $('posture').checked=s.posture;
+}
+async function finish(action){const s=await invoke('get_settings');
+  s.interval_secs=Number($('interval').value);s.short_secs=Number($('short').value);s.blink=$('blink').checked;s.posture=$('posture').checked;
+  await invoke('set_settings',{s});await invoke('welcome_action',{action});}
+$('start').onclick=()=>finish('start');$('settings').onclick=()=>finish('settings');
+$('close').onclick=()=>invoke('welcome_action',{action:'close'});load();
+</script></body></html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>GazeOff timer</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#28262bee;--surface:#ffffff0b;--text:#f5f3f6;--muted:#b7b2bd;--line:#ffffff1c;--pink:#ec8bc7;font:13px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f2f6f7;--surface:#24132d07;--text:#27232a;--muted:#675f6c;--line:#35283b20;--pink:#a42d77}
+html,body{margin:0;height:100%;background:transparent;color:var(--text);overflow:hidden}body{padding:3px}
+main{height:100%;padding:11px;border:1px solid var(--line);border-radius:17px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+header{display:flex;align-items:center;justify-content:space-between;padding:2px 5px;color:var(--muted);font-size:12px}
+header b{color:var(--text);font-size:13px;display:flex;align-items:center;gap:7px}svg{width:17px;height:17px}
+header svg{color:var(--pink)}.clock{display:flex;align-items:center;padding:13px 11px;gap:12px;background:var(--surface);border-radius:12px}
+.clock>svg{width:48px;height:48px;transform:rotate(-90deg)}.clock circle{fill:none;stroke-width:3.5}.clock .base{stroke:var(--line)}.clock .progress{stroke:var(--pink);stroke-linecap:round}
+#kicker{font-size:12px;color:var(--muted)}#time{display:block;font-size:29px;font-weight:620;line-height:1.12;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+.snooze{display:flex;align-items:center;gap:5px;margin:0 3px 2px}.snooze span{margin-right:auto;font-size:12px;color:var(--muted)}
+.snooze button,select,input,.custom button{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+select option{background:Canvas;color:CanvasText}.rows{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:4px;gap:1px}
+.rows button{display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:6px}
+.rows button svg{color:var(--muted)}.rows button:hover,.snooze button:hover{background:var(--line)}button:disabled{opacity:.38;pointer-events:none}
+.custom{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 6px;color:var(--muted);font-size:12px}
+.custom input{width:51px}.custom button{color:var(--text)}footer{margin-top:auto;padding:5px 6px 1px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap}
+.pause-row{display:flex;align-items:center;padding-right:6px}.pause-row button{flex:1}.pause-row select{font-size:11px;padding:2px 3px}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:2px}.tabs button{background:none;border:0;border-radius:5px;padding:3px 9px;font-size:12px}.tabs button[aria-pressed=true]{background:var(--line);font-weight:600}
+#details{overflow-y:auto;min-height:0;flex:1}#details[hidden],main.show-stats>:is(.clock,.snooze,.rows,.custom,footer){display:none}
+.day-nav{display:flex;align-items:center;justify-content:center;gap:9px;margin:5px 0}
+.day-nav button{background:transparent;border:0;color:var(--muted);font-size:17px}
+.gauge{display:block;width:122px;height:80px;margin:5px auto}.gauge path{fill:none;stroke-width:6;stroke-linecap:round}.gauge text{fill:var(--text);font:bold 26px "Segoe UI",sans-serif}
+.stat-box{background:var(--surface);border-radius:9px;padding:7px 10px;margin-top:5px}.stat-box h3{margin:0 0 5px;font-size:12px}.stat-box div{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--muted);font-size:12px}.stat-box b{font-weight:600;color:var(--text)}
+header{position:relative;justify-content:center;height:28px;flex-shrink:0}header #settingsBtn{position:absolute;right:2px;border:0;color:var(--muted);background:transparent;display:grid;place-items:center;padding:4px}header #settingsBtn svg{color:inherit}
+.clock{background:none;flex-direction:column;text-align:center;gap:5px;padding:12px 0 6px}.clock .hourglass{transform:none;width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.65;stroke-linecap:round}.clock #kicker{color:var(--muted)}.clock #time{font-size:34px;line-height:1.1;margin-top:3px;letter-spacing:-.025em}
+.snooze{justify-content:center;margin:0 0 7px;gap:4px}.snooze button{border-radius:14px;padding:4px 8px;background:transparent}.snooze #breakNow{background:var(--surface);color:var(--text);font-weight:600}
+.now-cards{display:grid;gap:4px}.now-cards>div{background:var(--surface);border-radius:9px;display:flex;align-items:center;gap:7px;padding:7px 9px;font-size:12px}.now-cards b{margin-left:auto;font-size:12px}.now-cards i{border-radius:5px;color:white;display:grid;place-items:center;width:19px;height:19px;font-style:normal}.focus-symbol{background:#aa850c}.break-symbol{background:#ce4caf}.break-symbol svg{width:14px;height:14px}.show-stats .now-cards{display:none}[hidden]{display:none!important}
+.score-note{text-align:center;padding:6px;color:var(--muted);font-size:11px;border:1px solid var(--line);border-radius:9px}.stat-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border-radius:10px;padding:6px 9px;margin-top:6px;font-size:12px}.stat-table th,.stat-table td{text-align:right;padding:2px 0;font-weight:500}.stat-table th:first-child{text-align:left}.stat-table thead th{color:var(--muted);font-size:10px}.stat-table thead th:first-child{color:var(--text);font-size:12px;font-weight:600}.stat-table tbody th:before{content:"";display:inline-block;width:7px;height:7px;background:#cf79cb;border-radius:50%;margin-right:5px}
+main{overflow-y:auto;scrollbar-width:thin}.show-stats #details{overflow-y:auto;scrollbar-width:thin}
+</style></head><body><main>
+<header><div class="tabs" aria-label="Tray view"><button id="nowTab" aria-pressed="true">Now</button><button id="statsTab" aria-pressed="false">Stats</button></div><button id="settingsBtn" aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="assets/controls.svg#settings"/></svg></button></header>
+<section id="details" hidden>
+<div class="day-nav"><button id="prevDay" aria-label="Earlier day">‹</button><b id="scoreDate">Today's screen score</b><button id="nextDay" aria-label="Later day">›</button></div>
+<svg class="gauge" viewBox="0 0 116 78" aria-hidden="true">
+<path d="M12 68a48 48 0 1 1 92 0" stroke="var(--line)"/><path id="paceArc" d="M12 68a48 48 0 1 1 92 0" pathLength="100" stroke="#f4c94d"/>
+<path d="M22 65a38 38 0 1 1 72 0" stroke="var(--line)"/><path id="restArc" d="M22 65a38 38 0 1 1 72 0" pathLength="100" stroke="#e986d9"/>
+<text id="screenScore" x="58" y="62" text-anchor="middle"></text></svg>
+<div class="score-note" id="scoreNote"></div>
+<table class="stat-table"><thead><tr><th>Break stats</th><th>Count</th><th>Duration</th></tr></thead><tbody>
+<tr><th>GazeOff breaks</th><td id="completed"></td><td id="completedTime"></td></tr>
+<tr><th>Natural breaks</th><td id="natural"></td><td id="naturalTime"></td></tr>
+<tr><th>Snoozes</th><td id="snoozes"></td><td id="snoozeTime"></td></tr>
+</tbody></table>
+<div class="stat-box"><h3>Screen time</h3><div>Active time<b id="activeTime"></b></div><div>Longest session<b id="longest"></b></div><div>Median session<b id="typical"></b></div></div>
+</section>
+<div class="clock"><svg class="hourglass" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 4 1 5 5 9-4 4-5 5-5 9m10-18c0 4-1 5-5 9 4 4 5 5 5 9M8 18h8"/></svg><div><span id="kicker">Break starts in</span><strong id="time">••:••</strong></div></div>
+<div class="snooze"><button id="breakNow">Start break now</button><button data-delay="60">+1m</button><button data-delay="300">+5m</button><button data-delay="900">+15m</button><button id="advanceSkip" hidden>Skip</button></div>
+<div class="now-cards">
+<div><i class="focus-symbol" aria-hidden="true">ϟ</i>Current focus time<b id="focusDuration"></b></div>
+<div><i class="break-symbol" aria-hidden="true"><svg><use href="assets/controls.svg#eye"/></svg></i>Upcoming break<b id="nextBreakInfo"></b></div>
+</div>
+<div class="rows">
+<button id="skipNext" hidden><svg><use href="assets/controls.svg#clock"/></svg><span>End this break</span></button>
+<button id="naturalFlip" hidden></button>
+<div class="pause-row"><button id="pauseToggle"><svg><use href="assets/controls.svg#pause"/></svg><span>Pause timer</span></button><select id="pauseLength" aria-label="Pause duration"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option><option value="4294967295">Until resumed</option></select></div></div>
+<form class="custom"><label for="minutes">Custom break</label><input id="minutes" type="number" value="5" min="1" max="120" required aria-label="Duration in minutes"> min <button type="submit">Start</button></form>
+<footer id="today"></footer></main>
+<script src="break-audio.js"></script><script>
+const {invoke}=window.__TAURI__.core, {listen}=window.__TAURI__.event;
+const $=id=>document.getElementById(id);
+const clock=seconds=>[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+function render(s){
+  document.documentElement.dataset.theme=s.app_theme;
+  const remaining=s.brk?Math.max(0,s.brk.dur-s.brk.t):Math.max(0,s.next_in);
+  $('time').textContent=clock(remaining);
+  $('kicker').textContent=s.brk?(s.brk.name||'Break remaining'):'Break starts in';
+  if (s.paused && !s.brk) $('kicker').textContent='Paused';
+  if (!$('details').hidden) refreshStats();
+  $('focusDuration').textContent=duration(s.focus_seconds||0);
+  $('nextBreakInfo').textContent=s.next_planned_name || (s.next_long?'Long':'Short')+' · '+duration(s.next_break_seconds||0);
+  const advance=!s.brk && s.advance_skip_enabled;
+  $('advanceSkip').hidden=!advance;$('advanceSkip').disabled=!s.can_advance_skip;
+  document.querySelector('[data-delay="900"]').hidden=!!advance;
+  $('skipNext').hidden=!s.brk;
+  $('naturalFlip').hidden=!s.natural_return;
+  if(s.natural_return)$('naturalFlip').textContent=s.natural_return.restarted?'Undo natural break':'Count time away as a break';
+  $('pauseToggle').lastElementChild.textContent=s.manually_paused?'Resume timer':'Pause timer';
+  $('pauseLength').hidden=s.manually_paused;
+  const finished=!!(s.brk?.awaiting_end || s.brk?.can_end_early);
+  $('skipNext').lastElementChild.textContent=finished?'End break':s.brk?.custom?'End custom break':'Skip break';
+  $('skipNext').disabled=!finished&&!s.brk?.skippable;
+  $('skipNext').dataset.action=finished?'end_break_early':'skip_break';
+  $('breakNow').disabled=!!s.brk;
+  document.querySelectorAll('[data-delay]').forEach(b=>b.disabled= s.brk?!s.brk.can_delay:!s.can_snooze);
+  $('today').textContent=s.paused&&s.pause_reason?'Paused · '+s.pause_reason:'Today · '+s.day.taken+(s.day.taken===1?' break taken · ':' breaks taken · ')+s.day.skipped+' skipped';
+}
+let history=[],selectedDay='',readingStats=false;
+const duration=sec=>sec>=3600?Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m':sec>=60?Math.floor(sec/60)+'m':(sec||0)+'s';
+function paintDay(){
+ const index=Math.max(0,history.findIndex(d=>d.date===selectedDay));
+ const d=history[index];if(!d)return;
+ const available=d.score_available ?? d.screen_secs>0;
+ const score=available?Math.round(d.discipline+d.adherence):NaN;
+ $('screenScore').textContent=Number.isFinite(score)?String(score):'–';
+ $('paceArc').setAttribute('stroke-dasharray',(available?100*d.discipline/60:0)+' 100');
+ $('restArc').setAttribute('stroke-dasharray',(available?100*d.adherence/40:0)+' 100');
+ $('scoreDate').textContent=index===history.length-1?"Today's screen score":d.date;
+ $('prevDay').disabled=index===0;$('nextDay').disabled=index===history.length-1;
+ const losses=[];
+ if(d.skipped)losses.push(d.skipped+' skipped · −'+Math.round(40-d.adherence));
+ if(d.discipline<59.5)losses.push('Long sessions · −'+Math.round(60-d.discipline));
+ $('scoreNote').textContent=!available?'Not enough screen time yet':losses.join('   ·   ')||'Consistent focus sessions and breaks';
+ for(const [id,value] of Object.entries({completed:Math.max(0,(d.taken||0)-(d.natural_taken||0)),natural:d.natural_taken||0,snoozes:d.snoozed||0,completedTime:duration(Math.max(0,(d.break_secs||0)-(d.natural_secs||0))),naturalTime:duration(d.natural_secs),snoozeTime:duration(d.snoozed_secs),activeTime:duration(d.screen_secs),longest:duration(d.longest),typical:duration(d.typical)}))$(id).textContent=value;
+}
+async function refreshStats(){
+ if(readingStats)return;readingStats=true;
+ try{const data=await invoke('get_stats',{historyDays:30});history=data.days;
+ if(!history.some(d=>d.date===selectedDay))selectedDay=history.at(-1)?.date||'';
+ paintDay();}finally{readingStats=false;}
+}
+function selectTab(stats){
+ document.querySelector('main').classList.toggle('show-stats',stats);$('details').hidden=!stats;
+ $('nowTab').setAttribute('aria-pressed',String(!stats));$('statsTab').setAttribute('aria-pressed',String(stats));
+ if(stats)refreshStats();
+}
+$('nowTab').onclick=()=>selectTab(false);$('statsTab').onclick=()=>selectTab(true);
+for(const [id,delta] of [['prevDay',-1],['nextDay',1]])$(id).onclick=()=>{const d=history[history.findIndex(d=>d.date===selectedDay)+delta];if(d){selectedDay=d.date;paintDay();}};
+document.querySelectorAll('[data-delay]').forEach(b=>b.onclick=()=>invoke('delay_break',{secs:Number(b.dataset.delay)}));
+$('advanceSkip').onclick=()=>invoke('skip_break'); $('naturalFlip').onclick=()=>invoke('flip_natural_break');
+$('breakNow').onclick=()=>invoke('break_now'); $('skipNext').onclick=()=>invoke($('skipNext').dataset.action||'skip_break');
+$('pauseToggle').onclick=()=>invoke('pause_for',{minutes:$('pauseLength').hidden?0:Number($('pauseLength').value)}); $('settingsBtn').onclick=()=>invoke('open_settings');
+document.querySelector('form').onsubmit=async e=>{e.preventDefault();await invoke('custom_break',{minutes:Number($('minutes').value),title:'Custom break'});await window.__TAURI__.window.getCurrentWindow().hide();};
+listen('snap',e=>render(e.payload));
+listen('play-sound',e=>{const {file,volume}=e.payload;if(file)window.BreakAudio.play(file,volume).catch(()=>{});});
+invoke('snapshot').then(render);
+addEventListener('keydown',e=>{if(e.key==='Escape')window.__TAURI__.window.getCurrentWindow().hide();});
+addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>

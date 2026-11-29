@@ -1,0 +1,1147 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--c-rule); border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--c-ink-faint); border: 3px solid transparent; background-clip: content-box; }
+
+  /* Stats page */
+  .score-card {
+    display: flex; align-items: center; gap: 28px;
+    padding: 28px; border: 1px solid var(--c-rule); border-radius: 14px;
+    background: var(--c-hover); margin-bottom: 28px;
+  }
+  .score-ring { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
+  .score-ring svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+  .score-ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+  .score-ring .bg { stroke: var(--c-rule); }
+  .score-ring .fg { transition: stroke-dasharray 1s var(--ease), stroke 1s var(--ease); }
+  .score-num {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: var(--display); font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums;
+  }
+  .score-copy { min-width: 0; }
+  .score-head {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--c-ink-faint); margin-bottom: 8px;
+  }
+  .score-msg { font-size: 24px; font-weight: 300; font-style: italic; line-height: 1.2; }
+  .score-sub { margin-top: 8px; color: var(--c-ink-faint); font-size: 14px; font-weight: 300; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
+  .stat-tile { padding: 18px; border: 1px solid var(--c-rule); border-radius: 12px; }
+  .stat-val {
+    font-family: var(--display); font-size: 28px; font-weight: 300;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .stat-lab {
+    margin-top: 8px; font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-ink-faint);
+  }
+
+  .bars { display: flex; align-items: flex-end; gap: 10px; height: 170px; padding-top: 8px; }
+  .bar-col {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    height: 100%; justify-content: flex-end; position: relative; outline: none;
+  }
+  .bar {
+    width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px; min-height: 3px;
+    background: var(--c-rule); transition: height 0.8s var(--ease), background 0.8s var(--ease);
+  }
+  .bar.good { background: #4ade80; }
+  .bar.mid  { background: #fbbf24; }
+  .bar.bad  { background: #ef4444; }
+  .bar-day { font-family: var(--mono); font-size: 10px; color: var(--c-ink-faint); }
+  .bar-tooltip {
+    position: absolute; z-index: 4; top: 4px; left: 50%; transform: translateX(-50%);
+    width: max-content; max-width: 190px; padding: 8px 10px;
+    border: 1px solid var(--c-rule); border-radius: 6px; background: #151b22;
+    color: var(--c-ink); font-family: var(--mono); font-size: 10px; line-height: 1.5;
+    opacity: 0; pointer-events: none; transition: opacity 140ms ease;
+  }
+  :root[data-theme="light"] .bar-tooltip { background: #fff; }
+  .bar-tooltip span { display: block; color: var(--c-ink-faint); }
+  .bar-col:hover .bar-tooltip, .bar-col:focus-visible .bar-tooltip { opacity: 1; }
+  .bar-col:focus-visible .bar { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+
+
+  /* Refined Controls */
+  input[type=number] {
+    width: 60px; border: none; outline: none; background: transparent;
+    color: var(--c-accent); font-family: var(--mono); font-size: 16px; font-weight: 400;
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  input[type=number]:focus { background: var(--c-hover); border-radius: 4px; }
+  input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Premium Slider */
+  .slider-group { display: flex; align-items: center; gap: 16px; width: 100%; max-width: 320px; }
+  input[type=range] {
+    flex: 1; accent-color: var(--c-accent); cursor: pointer; height: 4px; border-radius: 2px;
+    background: var(--c-rule); outline: none; -webkit-appearance: none; width: 100%; max-width: 320px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--c-accent); box-shadow: 0 2px 8px rgba(0,0,0,0.4); border: 2px solid var(--c-bg);
+  }
+  .time-inputs { display: flex; align-items: center; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 2px 6px; border: 1px solid var(--c-rule); }
+  :root[data-theme="light"] .time-inputs { background: rgba(0,0,0,0.05); }
+  .time-inputs input[type=number] { width: 50px; font-size: 14px; text-align: center; }
+  .time-inputs select.time-unit { border: none; min-width: 0; padding: 0 4px; font-size: 12px; height: 26px; color: var(--c-ink-soft); }
+  .time-inputs select.time-unit:focus { border: none; }
+
+
+  .switch { position: relative; width: 44px; height: 26px; flex: none; cursor: pointer; }
+  .switch input { display: none; }
+  .knob { position: absolute; inset: 0; border-radius: 13px; background: rgba(247, 238, 219, 0.1); border: 1px solid var(--c-rule); transition: 0.2s var(--ease); }
+  .knob:after { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; border-radius: 50%; background: var(--c-ink-faint); transition: 0.2s var(--ease); }
+  .switch input:checked + .knob { background: var(--c-accent); border-color: transparent; }
+  .switch input:checked + .knob:after { transform: translateX(18px); background: #111; }
+
+  /* Modes */
+  .mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px 0 32px; }
+  .mode { border: 1px solid var(--c-rule); border-radius: 8px; padding: 16px; cursor: pointer; transition: all 0.2s var(--ease); }
+  .mode:hover { background: var(--c-hover); }
+  .mode.sel { border-color: var(--c-accent); background: rgba(0, 201, 255, 0.05); }
+  .mode-title { font-size: 16px; font-weight: 400; margin-bottom: 6px; }
+  .mode-sub { font-size: 13px; color: var(--c-ink-faint); font-family: var(--display); line-height: 1.4; }
+  .preview-btn {
+    appearance: none; background: transparent; border: 1px solid var(--c-rule); border-radius: 6px;
+    color: var(--c-ink-soft); font-family: var(--mono); font-size: 11px; padding: 7px 10px;
+    cursor: pointer; transition: color 160ms var(--ease), border-color 160ms var(--ease), background 160ms var(--ease);
+  }
+  .preview-btn:hover { color: var(--c-ink); border-color: var(--c-ink-faint); background: var(--c-hover); }
+  .bg-choice-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    width: 100%; max-width: 430px;
+  }
+  .bg-choice {
+    appearance: none; border: 1px solid var(--c-rule); background: rgba(255,255,255,0.02);
+    color: var(--c-ink-soft); border-radius: 8px; padding: 10px; cursor: pointer;
+    font-family: var(--display); text-align: left; position: relative;
+    transition: border-color 180ms var(--ease), background 180ms var(--ease);
+  }
+  .bg-choice:hover { border-color: var(--c-ink-faint); background: var(--c-hover); }
+  .bg-choice.sel { border-color: var(--c-accent); background: rgba(0, 201, 255, 0.04); }
+  .bg-thumb {
+    height: 74px; border-radius: 5px; border: none; margin-bottom: 8px; overflow: hidden;
+    position: relative; background: #111;
+  }
+  .bg-thumb.wallpaper {
+    background:#1d222a;
+  }
+  .wallpaper-preview-img {
+    position:absolute; inset:-24px; background-color:#1d222a; background-size:cover; background-position:center;
+    filter:blur(var(--preview-blur, 0px)); transform:scale(1.08); pointer-events:none;
+  }
+  .bg-thumb.wallpaper::after {
+    content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(255,255,255,.14), transparent 34%),
+      rgba(0,0,0,.08);
+    pointer-events:none;
+  }
+  .bg-thumb.sky {
+    background:
+      radial-gradient(ellipse 60% 40% at 30% 65%, color-mix(in oklab, #f2d7b8, transparent 70%) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 70% 70%, color-mix(in oklab, #b56953, transparent 75%) 0%, transparent 55%),
+      linear-gradient(to bottom, #1a1730 0%, #2d2042 22%, #5e3454 45%, #b56953 72%, #e8a874 90%, #f2d7b8 100%);
+  }
+  .bg-thumb.sky::after {
+    content:""; position:absolute; inset:0; opacity:.14; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='90'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/></filter><rect width='100%25' height='100%25' filter='url(%23g)' opacity='.5'/></svg>");
+  }
+  .sky-catalog {
+    position:absolute; left:10px; right:10px; bottom:10px; z-index:2; display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;
+    opacity:0; transform:translateY(4px); pointer-events:none; transition:opacity 160ms var(--ease), transform 160ms var(--ease);
+  }
+  .bg-choice:hover .sky-catalog, .bg-choice:focus-visible .sky-catalog { opacity:1; transform:translateY(0); }
+  .sky-chip { height:26px; border-radius:5px; border:none; overflow:hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .sky-chip.dawn { background:radial-gradient(ellipse 80% 45% at 50% 110%,rgba(242,215,184,.9),transparent 62%),radial-gradient(ellipse 42% 28% at 20% 72%,rgba(232,168,116,.35),transparent 60%),linear-gradient(to bottom,#17233e,#526d8f,#e8a874); }
+  .sky-chip.day { background:radial-gradient(ellipse 80% 45% at 50% 110%,rgba(215,238,248,.9),transparent 58%),radial-gradient(ellipse 46% 28% at 68% 70%,rgba(182,203,217,.45),transparent 60%),linear-gradient(to bottom,#0b4f8f,#3e86bd,#d7eef8); }
+  .sky-chip.dusk { background:radial-gradient(ellipse 80% 45% at 50% 110%,rgba(242,215,184,.9),transparent 62%),radial-gradient(ellipse 42% 28% at 20% 72%,rgba(181,105,83,.42),transparent 60%),linear-gradient(to bottom,#1a1730,#5e3454,#e8a874); }
+  .sky-chip.night { background:radial-gradient(ellipse 80% 45% at 50% 110%,rgba(58,42,68,.75),transparent 62%),radial-gradient(ellipse 42% 28% at 70% 70%,rgba(94,52,84,.28),transparent 60%),linear-gradient(to bottom,#050714,#14122a,#3a2a44); }
+  .bg-name { font-size: 14px; color: var(--c-ink); }
+  .bg-sub { margin-top: 2px; font-size: 12px; color: var(--c-ink-faint); font-family: var(--mono); }
+
+  /* Tooltips */
+  .tooltip-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--c-rule); color: var(--c-ink-faint);
+    font-size: 11px; font-weight: 500; cursor: help;
+    position: relative; margin-left: 8px; font-family: var(--mono);
+  }
+  .tooltip-icon:hover { background: var(--c-accent); color: #111; }
+  .tooltip-content {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%) translateY(-8px);
+    width: 260px; padding: 12px; background: var(--c-bg); border: 1px solid var(--c-rule);
+    border-radius: 6px; box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    opacity: 0; visibility: hidden; transition: all 200ms var(--ease);
+    color: var(--c-ink); font-family: var(--display); font-size: 12px; line-height: 1.5;
+    z-index: 100; text-align: left; pointer-events: none;
+    backdrop-filter: blur(10px);
+  }
+  .tooltip-content strong {
+    display: block; font-family: var(--mono); font-size: 10px; color: var(--c-accent); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .tooltip-icon:hover .tooltip-content {
+    opacity: 1; visibility: visible; transform: translateX(-50%) translateY(-4px);
+  }
+</style>
+<link rel="stylesheet" href="settings-shell.css">
+<link rel="stylesheet" href="break-settings.css">
+<link rel="stylesheet" href="activity-settings.css">
+</head>
+<body>
+<div class="titlebar" data-tauri-drag-region>
+  <div class="titlebar-text"><svg aria-hidden="true"><use href="assets/controls.svg#eye"></use></svg> GazeOff</div>
+  <div class="titlebar-controls">
+    <button type="button" class="titlebar-btn" title="Minimize" aria-label="Minimize" onclick="window.__TAURI__.core.invoke('settings_window_action', { action: 'minimize' })">
+      <svg width="10" height="10" viewBox="0 0 10 10"><line x1="0" y1="5" x2="10" y2="5" stroke="currentColor" stroke-width="1"/></svg>
+    </button>
+    <button type="button" class="titlebar-btn" title="Maximize or restore" aria-label="Maximize or restore" onclick="window.__TAURI__.core.invoke('settings_window_action', { action: 'maximize' })">
+      <svg width="10" height="10" viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+    </button>
+    <button type="button" class="titlebar-btn close" title="Close" aria-label="Close" onclick="window.__TAURI__.core.invoke('settings_window_action', { action: 'close' })">
+      <svg width="10" height="10" viewBox="0 0 10 10"><path d="M 0.5,0.5 L 9.5,9.5 M 9.5,0.5 L 0.5,9.5" stroke="currentColor" stroke-width="1"/></svg>
+    </button>
+  </div>
+</div>
+<div class="app">
+  <nav class="sidebar" aria-label="Settings pages">
+    <button class="menu-item" data-page="general" type="button"><span class="nav-icon" style="--icon:#b04caa"><svg aria-hidden="true"><use href="assets/controls.svg#settings"></use></svg></span>General</button>
+    <div class="menu-group-title">Focus & Wellbeing</div>
+    <button class="menu-item" data-page="schedule" type="button"><span class="nav-icon" style="--icon:#d84191"><svg aria-hidden="true"><use href="assets/controls.svg#eye"></use></svg></span>Screen Breaks</button>
+    <button class="menu-item" data-page="pause" type="button"><span class="nav-icon" style="--icon:#d84188"><svg aria-hidden="true"><use href="assets/controls.svg#pause"></use></svg></span>Smart Pause</button>
+    <button class="menu-item" data-page="wellness" type="button"><span class="nav-icon" style="--icon:#d74672"><svg aria-hidden="true"><use href="assets/controls.svg#heart"></use></svg></span>Wellness Reminders</button>
+    <button class="menu-item" data-page="stats" type="button"><span class="nav-icon" style="--icon:#d8465b"><svg aria-hidden="true"><use href="assets/controls.svg#stats"></use></svg></span>Stats</button>
+    <div class="menu-group-title">Behavior & Feedback</div>
+    <button class="menu-item" data-page="alerts" type="button"><span class="nav-icon" style="--icon:#de634f"><svg aria-hidden="true"><use href="assets/controls.svg#alert"></use></svg></span>Alerts & Nudges</button>
+    <button class="menu-item" data-page="appearance" type="button"><span class="nav-icon" style="--icon:#d87348"><svg aria-hidden="true"><use href="assets/controls.svg#screen"></use></svg></span>Break Screen</button>
+    <button class="menu-item" data-page="audio" type="button"><span class="nav-icon" style="--icon:#bd8142"><svg aria-hidden="true"><use href="assets/controls.svg#sound"></use></svg></span>Sound Effects</button>
+    <div class="menu-group-title">Application</div>
+    <button class="menu-item" data-page="about" type="button"><span class="nav-icon" style="--icon:#85838c"><svg aria-hidden="true"><use href="assets/controls.svg#info"></use></svg></span>About GazeOff</button>
+  </nav>
+
+  <main class="main">
+    <div class="topbar" data-tauri-drag-region>
+      <div class="nav-history"><button type="button" id="navBack" aria-label="Previous settings page"><svg aria-hidden="true"><use href="assets/controls.svg#back"></use></svg></button><button type="button" id="navForward" aria-label="Next settings page"><svg aria-hidden="true"><use href="assets/controls.svg#back"></use></svg></button></div>
+      <h1 class="title" id="pageTitle" data-tauri-drag-region>General</h1>
+    </div>
+
+    <div class="content">
+
+      <!-- STATS -->
+      <section class="page" id="stats">
+        <div class="group-title">Today</div>
+        <div class="score-card">
+          <div class="score-ring">
+            <svg viewBox="0 0 120 120">
+              <circle class="bg" cx="60" cy="60" r="52"></circle>
+              <circle class="fg" id="scoreRing" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="score-num" id="scoreNum">--</div>
+          </div>
+          <div class="score-copy">
+            <div class="score-head">Screen score</div>
+            <div class="score-msg" id="scoreMsg">Gathering today's data</div>
+            <div class="score-sub" id="scoreSub"></div>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-tile"><div class="stat-val" id="statScreen">--</div><div class="stat-lab">Screen time</div></div>
+          <div class="stat-tile"><div class="stat-val" id="statBreaks">--</div><div class="stat-lab">Breaks taken</div></div>
+          <div class="stat-tile"><div class="stat-val" id="statBreakTime">--</div><div class="stat-lab">Time rested</div></div>
+          <div class="stat-tile"><div class="stat-val" id="statStreak">--</div><div class="stat-lab">Day streak</div></div>
+        </div>
+        <div class="row"><label class="label" for="statsDate">Day</label><input type="date" id="statsDate"><button class="preview-btn" type="button" id="statsToday">Today</button></div>
+        <div class="row"><label class="label" for="statsPeriod">Activity history</label><select id="statsPeriod"><option value="1">Day</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="365">Last year</option></select><button class="preview-btn" id="exportStats" type="button">Export CSV</button></div>
+        <div class="bars" id="bars"></div>
+        <div class="row"><div class="label" id="periodSummary"></div></div>
+        <div class="group-title">Screen time by app</div>
+        <label class="row"><div class="label">Record foreground app time<div class="hint">Stores application names and active time on this PC.</div></div><div class="switch"><input type="checkbox" id="app_statistics"><div class="knob"></div></div></label>
+        <label class="row"><div class="label">Show apps and websites together<div class="hint">Rank domains alongside apps by active time.</div></div><div class="switch"><input type="checkbox" id="combined_usage"><div class="knob"></div></div></label>
+        <div id="appUsage"></div><button type="button" class="preview-btn" id="allUsage" hidden>Show all</button>
+      </section>
+
+      <!-- GENERAL -->
+      <section class="page active-page" id="general">
+        <div class="group-title">Startup</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Launch at login</div>
+          <div class="switch"><input type="checkbox" id="autostart"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Start timer automatically on launch</div>
+          <div class="switch"><input type="checkbox" id="start_timer_on_launch"><div class="knob"></div></div>
+        </label>
+
+        <div class="row"><label for="focus_behavior" class="label">Windows Focus sessions<div class="hint">Follow Focus on supported Windows 11 devices.</div></label><select id="focus_behavior"><option value="ignore">Use normal schedule</option><option value="pause">Pause during Focus</option><option value="only">Run only during Focus</option></select></div>
+        <div class="group-title">Office hours</div>
+        <div class="row"><div class="label">Active days</div><div id="officeDays" class="control-days" aria-label="Active days"></div></div>
+        <div class="row"><label class="label" for="hours_start">Start hour</label><input type="number" id="hours_start" min="0" max="23"></div>
+        <div class="row"><label class="label" for="hours_end">End hour<div class="hint">Use 0 to 24 for the full day.</div></label><input type="number" id="hours_end" min="1" max="24"></div>
+      </section>
+
+      <section class="page" id="alerts">
+        <div class="group-title">Upcoming breaks</div>
+        <label class="row"><div class="label">Show an advance alert<div class="hint">Start the break early or snooze it from the notification.</div></div><div class="switch"><input type="checkbox" id="advance_alert"><div class="knob"></div></div></label>
+        <div class="row"><label class="label" for="advance_secs">Notify before the break (seconds)</label><input type="number" id="advance_secs" min="10" max="300"></div>
+        <div class="row"><div class="label">Preview notification</div><button class="preview-btn" id="previewAdvance" type="button">Show preview</button></div>
+        <div class="group-title">Snooze limits</div>
+        <div class="row"><label class="label" for="break_snooze_limit">Maximum per break<div class="hint">Set to zero for unlimited snoozes.</div></label><input type="number" id="break_snooze_limit" min="0" max="100"></div>
+        <div class="row"><label class="label" for="daily_snooze_limit">Maximum per day</label><input type="number" id="daily_snooze_limit" min="0" max="100"></div>
+        <div class="group-title">Floating countdown</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label" style="display:flex;align-items:center;">
+            Show countdown near the pointer
+            
+          </div>
+          <div class="switch"><input type="checkbox" id="prebreak"><div class="knob"></div></div>
+        </label>
+        <div class="row" id="lead_secs_row">
+          <div class="label">Lead time</div>
+          <div class="slider-group">
+            <input type="range" id="lead_secs" min="3" max="60" step="1">
+            <div class="time-inputs" style="padding-right:0;">
+              <input type="number" id="lead_secs_num" min="3" max="600">
+              <span class="muted" style="padding: 0 8px 0 4px; font-size:12px; color:var(--c-ink-soft);">sec</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BREAK RULES -->
+      <section class="page" id="schedule">
+        <div class="group-title" style="margin-top: 32px;">Schedule</div>
+        <div class="row">
+          <div class="label" style="display:flex;align-items:center;">
+            Show breaks after
+            
+          </div>
+          <div class="slider-group">
+            <input type="range" id="interval_secs_slider" min="60" max="7200" step="60">
+            <div class="time-inputs">
+              <input type="number" id="interval_secs">
+              <select class="time-unit" id="interval_secs_unit">
+                <option value="60">min</option>
+                <option value="1">sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label" style="display:flex;align-items:center;">
+            Break duration
+            
+          </div>
+          <div class="slider-group">
+            <input type="range" id="short_secs_slider" min="5" max="300" step="5">
+            <div class="time-inputs">
+              <input type="number" id="short_secs">
+              <select class="time-unit" id="short_secs_unit">
+                <option value="60">min</option>
+                <option value="1">sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">Long breaks</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="time-inputs">
+              <input type="number" id="long_secs">
+              <select class="time-unit" id="long_secs_unit">
+                <option value="60">min</option>
+                <option value="1">sec</option>
+              </select>
+            </div>
+            <span class="muted">after every</span>
+            <input type="number" id="long_every" min="1" style="width:40px; border-bottom:1px solid var(--c-rule); text-align:center;">
+            <span class="muted">breaks</span>
+          </div>
+        </div>
+
+        <div class="group-title">Break Skip Difficulty</div>
+        <div class="mode-grid">
+          <button type="button" class="mode" data-mode="lenient">
+            <div class="mode-title">Casual</div>
+            <div class="mode-sub">Relaxed pacing. Skip breaks whenever you need to.</div>
+          </button>
+          <button type="button" class="mode" data-mode="smart">
+            <div class="mode-title">Balanced</div>
+            <div class="mode-sub">Allow skipping after a short pause at the beginning of a break.</div>
+          </button>
+          <button type="button" class="mode" data-mode="focused">
+            <div class="mode-title">Hardcore</div>
+            <div class="mode-sub">Complete each scheduled screen break.</div>
+          </button>
+        </div>
+
+        <div class="group-title">More</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">
+            Use a black background for breaks
+            <div class="hint">Keeps the break timer and controls visible on a plain black screen.</div>
+          </div>
+          <div class="switch"><input type="checkbox" id="display_off_break"><div class="knob"></div></div>
+        </label>
+      </section>
+
+      <!-- SMART PAUSE -->
+      <section class="page" id="pause">
+        <div class="group-title">Smart Pause</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Delay breaks while typing or dragging</div>
+          <div class="switch"><input type="checkbox" id="pause_typing_dragging"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Smart pause sound</div>
+          <div class="switch"><input type="checkbox" id="sound_smart_pause"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Pause during active meetings</div>
+          <div class="switch"><input type="checkbox" id="smart_meeting"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Pause during video playback</div>
+          <div class="switch"><input type="checkbox" id="smart_video"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Pause while gaming</div>
+          <div class="switch"><input type="checkbox" id="smart_gaming"><div class="knob"></div></div>
+        </label>
+
+        <div class="group-title" style="margin-top: 32px;">Idle Time Detection</div>
+        <div class="row">
+          <div class="label">Pause timer after inactivity</div>
+          <select id="idle_pause">
+            <option value="60">1 min</option>
+            <option value="120">2 min</option>
+            <option value="300">5 min</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="label">Automatically count an away break after</div>
+          <select id="idle_reset">
+            <option value="180">3 min</option>
+            <option value="300">5 min</option>
+            <option value="600">10 min</option>
+          </select>
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Sound when returning after idle</div>
+          <div class="switch"><input type="checkbox" id="sound_active_after_idle"><div class="knob"></div></div>
+        </label>
+      </section>
+
+      <!-- WELLNESS REMINDERS -->
+      <section class="page" id="wellness">
+        <div class="group-title">Wellness Reminders</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">
+            <div style="display:flex;align-items:center;">
+              Posture Reminder
+              
+            </div>
+            <div class="hint">Helps maintain good posture by gently alerting you to sit upright.</div>
+          </div>
+          <div class="switch"><input type="checkbox" id="posture"><div class="knob"></div></div>
+        </label>
+        <div class="row">
+          <div class="label">Show Every</div>
+          <div class="slider-group">
+            <input type="range" id="posture_secs_slider" min="60" max="7200" step="60">
+            <div class="time-inputs">
+              <input type="number" id="posture_secs">
+              <select class="time-unit" id="posture_secs_unit">
+                <option value="60">min</option>
+                <option value="1">sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Posture reminder sound</div>
+          <div class="switch"><input type="checkbox" id="sound_posture"><div class="knob"></div></div>
+        </label>
+
+        <label class="row" style="cursor:pointer; margin-top:24px;">
+          <div class="label">
+            <div style="display:flex;align-items:center;">
+              Blink Reminder
+              
+            </div>
+            <div class="hint">Prevents dry eyes by gently nudging you to blink at healthy intervals.</div>
+          </div>
+          <div class="switch"><input type="checkbox" id="blink"><div class="knob"></div></div>
+        </label>
+        <div class="row">
+          <div class="label">Show Every</div>
+          <div class="slider-group">
+            <input type="range" id="blink_secs_slider" min="60" max="3600" step="60">
+            <div class="time-inputs">
+              <input type="number" id="blink_secs">
+              <select class="time-unit" id="blink_secs_unit">
+                <option value="60">min</option>
+                <option value="1">sec</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Blink reminder sound</div>
+          <div class="switch"><input type="checkbox" id="sound_blink"><div class="knob"></div></div>
+        </label>
+
+        <div class="group-title" style="margin-top: 32px;">Preview placement</div>
+        <div class="row">
+          <div class="label">
+            Reminder position
+            <div class="hint">Choose where blink and posture reminders appear, then preview the exact placement.</div>
+          </div>
+          <select id="alert_position">
+            <option value="top_left">Top Left</option>
+            <option value="top_center">Top Center</option>
+            <option value="top_right">Top Right</option>
+            <option value="left_center">Left Center</option>
+            <option value="center">Exact Center</option>
+            <option value="right_center">Right Center</option>
+            <option value="bottom_left">Bottom Left</option>
+            <option value="bottom_center">Bottom Center</option>
+            <option value="bottom_right">Bottom Right</option>
+            <option value="cursor">Near Cursor</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="label">Show live example</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="preview-btn" id="preview_posture" type="button">Posture</button>
+            <button class="preview-btn" id="preview_blink" type="button">Blink</button>
+          </div>
+        </div>
+
+        <div class="group-title" style="margin-top: 32px;">Common settings</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">
+            Show reminder labels
+            <div class="hint">Displays “Blink” and “Fix posture” beneath their animations.</div>
+          </div>
+          <div class="switch"><input type="checkbox" id="show_reminder_text"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Dim the screen when showing reminders</div>
+          <div class="switch"><input type="checkbox" id="dim_reminders"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Show reminders during pauses (meetings, videos, etc)</div>
+          <div class="switch"><input type="checkbox" id="reminders_during_pauses"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Reset timers after break</div>
+          <div class="switch"><input type="checkbox" id="reset_timers_after_break"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">
+            Overtime nudge sound
+            <div class="hint">Plays when you skipped a break and have gone too long without recovering.</div>
+          </div>
+          <div class="switch"><input type="checkbox" id="sound_overtime_nudge"><div class="knob"></div></div>
+        </label>
+        <div class="row">
+          <div class="label">Reminder volume</div>
+          <div class="slider-group">
+            <input type="range" id="volume_reminders" min="0" max="100" step="5">
+            <div class="time-inputs" style="padding-right:0;">
+              <input type="number" id="volume_reminders_num" min="0" max="100">
+              <span class="muted" style="padding: 0 8px 0 4px; font-size:12px; color:var(--c-ink-soft);">%</span>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">Nudge volume</div>
+          <div class="slider-group">
+            <input type="range" id="volume_nudges" min="0" max="100" step="5">
+            <div class="time-inputs" style="padding-right:0;">
+              <input type="number" id="volume_nudges_num" min="0" max="100">
+              <span class="muted" style="padding: 0 8px 0 4px; font-size:12px; color:var(--c-ink-soft);">%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- APPEARANCE -->
+      <section class="page" id="appearance">
+        <div class="group-title">Break Screen</div>
+        <div class="row">
+          <div class="label">
+            Background
+            <div class="hint">Choose what the break overlay uses behind the timer and messages.</div>
+          </div>
+          <select id="bg_mode" data-native-hidden="true">
+            <option value="gradient">Time-based sky</option>
+            <option value="wallpaper">Wallpaper blur</option>
+          </select>
+          <div class="bg-choice-grid">
+            <button class="bg-choice" type="button" data-bg-mode="wallpaper">
+              <div class="bg-thumb wallpaper">
+                <div class="wallpaper-preview-img"></div>
+              </div>
+              <div class="bg-name">Wallpaper blur</div>
+              <div class="bg-sub">Use your desktop</div>
+            </button>
+            <button class="bg-choice" type="button" data-bg-mode="gradient">
+              <div class="bg-thumb sky">
+                <div class="sky-catalog">
+                  <div class="sky-chip dawn"></div>
+                  <div class="sky-chip day"></div>
+                  <div class="sky-chip dusk"></div>
+                  <div class="sky-chip night"></div>
+                </div>
+              </div>
+              <div class="bg-name">Time-based sky</div>
+              <div class="bg-sub">Changes by hour</div>
+            </button>
+          </div>
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Blur wallpaper background</div>
+          <div class="switch"><input type="checkbox" id="bg_blur"><div class="knob"></div></div>
+        </label>
+        <div class="row" id="blur_amount_row">
+          <div class="label">Blur strength</div>
+          <div class="slider-group">
+            <input type="range" id="bg_blur_amount" min="0" max="48" step="2">
+            <div class="time-inputs" style="padding-right:0;">
+              <input type="number" id="bg_blur_amount_num" min="0" max="48">
+              <span class="muted" style="padding: 0 8px 0 4px; font-size:12px; color:var(--c-ink-soft);">px</span>
+            </div>
+          </div>
+        </div>
+        <div class="group-title" style="margin-top: 32px;">Appearance</div>
+        <div class="row">
+          <div class="label">App Theme</div>
+          <select id="app_theme">
+            <option value="system">Follow Windows</option>
+              <option value="dark">Acrylic Dark</option>
+            <option value="light">Acrylic Light</option>
+          </select>
+        </div>
+
+        <div class="group-title" style="margin-top: 32px;">Messages</div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Hide all break screen messages</div>
+          <div class="switch"><input type="checkbox" id="hide_messages"><div class="knob"></div></div>
+        </label>
+
+      </section>
+
+      <!-- SOUND EFFECTS -->
+      <section class="page" id="audio">
+        <div class="group-title">Break Sounds</div>
+        <div class="row">
+          <div class="label">Sound pair</div>
+          <select id="sound_pair">
+            <option value="original">Original</option>
+            <option value="bell">Bell</option>
+            <option value="bubbles">Bubbles</option>
+            <option value="flute">Flute</option>
+            <option value="harp">Harp</option>
+            <option value="piano">Piano</option>
+            <option value="twinkle">Twinkle</option>
+            <option value="whoosh">Whoosh</option>
+          </select>
+        </div>
+        <div class="row audio-slot" data-audio-slot="start">
+          <label class="label" for="audio-start">Break start sound</label>
+          <select id="audio-start"><option value="">Use sound pair</option></select>
+          <button type="button" class="preview-btn audio-preview" aria-label="Preview start sound">Play</button>
+          <button type="button" class="preview-btn audio-import" aria-label="Import start sound">Import…</button>
+          <input type="file" accept=".wav,.mp3,.m4a,.ogg,.flac" hidden><span class="hint" role="status"></span>
+        </div>
+        <div class="row audio-slot" data-audio-slot="end">
+          <label class="label" for="audio-end">Break end sound</label>
+          <select id="audio-end"><option value="">Use sound pair</option></select>
+          <button type="button" class="preview-btn audio-preview" aria-label="Preview end sound">Play</button>
+          <button type="button" class="preview-btn audio-import" aria-label="Import end sound">Import…</button>
+          <input type="file" accept=".wav,.mp3,.m4a,.ogg,.flac" hidden><span class="hint" role="status"></span>
+        </div>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Play on break start</div>
+          <div class="switch"><input type="checkbox" id="sound_break_start"><div class="knob"></div></div>
+        </label>
+        <label class="row" style="cursor:pointer;">
+          <div class="label">Play on break end</div>
+          <div class="switch"><input type="checkbox" id="sound"><div class="knob"></div></div>
+        </label>
+        <div class="row">
+          <div class="label">Volume</div>
+          <div class="slider-group">
+            <input type="range" id="volume_break" min="0" max="100" step="5">
+            <div class="time-inputs" style="padding-right:0;">
+              <input type="number" id="volume_break_num" min="0" max="100">
+              <span class="muted" style="padding: 0 8px 0 4px; font-size:12px; color:var(--c-ink-soft);">%</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ABOUT -->
+      <section class="page" id="about">
+        <div class="group-title">About</div>
+        <div class="row">
+          <div class="label">gazeOff<br><span class="hint">A Windows-first eye-care companion.</span></div>
+          <div class="muted" id="app-version"></div>
+        </div>
+        <div class="group-title" style="margin-top: 32px;">Feedback &amp; support</div>
+        <div class="row">
+          <div class="label">
+            Report a bug or request a feature
+            <div class="hint">Use GitHub Issues so progress and follow-up stay visible.</div>
+          </div>
+          <button class="preview-btn" id="contact_issues" type="button">Open GitHub</button>
+        </div>
+        <div class="row">
+          <div class="label">
+            Email the developer
+            <div class="hint">For private feedback: mr.imcommon@gmail.com</div>
+          </div>
+          <button class="preview-btn" id="contact_email" type="button">Send email</button>
+        </div>
+        <div class="row">
+          <div class="label">
+            Reset settings
+            <div class="hint">Restore the recommended defaults without clearing today’s activity.</div>
+          </div>
+          <button class="preview-btn" id="reset_settings" type="button">Reset</button>
+        </div>
+        <div class="group-title" style="margin-top: 32px;">Test surfaces</div>
+        <div class="row">
+          <div class="label">
+            Cursor heads-up
+            <div class="hint">Runs the live 5 second cursor countdown, then opens a real break.</div>
+          </div>
+          <button class="preview-btn" id="test_prebreak_cursor" type="button">Test</button>
+        </div>
+        <div class="row">
+          <div class="label">
+            Overtime nudge
+            <div class="hint">Shows the skipped-break nudge without waiting 30 minutes.</div>
+          </div>
+          <button class="preview-btn" id="test_debt_nudge" type="button">Test</button>
+        </div>
+        <div class="row">
+          <div class="label">
+            Break overlay
+            <div class="hint">Starts a real break now so you can test skip, delay, and screen darkening.</div>
+          </div>
+          <button class="preview-btn" id="test_break_overlay" type="button">Start</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script src="wellness-settings.js"></script>
+<script src="browser-stats.js"></script>
+<script src="automation-settings.js"></script>
+<script src="break-backgrounds.js"></script>
+<script src="break-settings.js"></script>
+<script src="activity-settings.js"></script>
+<script src="break-audio.js"></script>
+<script>
+const { invoke } = window.__TAURI__.core;
+const W = window.__TAURI__.window.getCurrentWindow();
+function closeWin() { W.hide(); }
+
+window.__TAURI__.app?.getVersion().then(v=>document.getElementById('app-version').textContent=v);
+let s = null, timer = null;
+const $ = id => document.getElementById(id);
+
+const TOGGLES = [
+  "autostart", "start_timer_on_launch", "advance_alert", "app_statistics", "combined_usage",
+  "pause_typing_dragging", "prebreak", "display_off_break",
+  "smart_meeting", "smart_video", "smart_gaming",
+  "posture", "blink", "show_reminder_text", "dim_reminders", "reminders_during_pauses", "reset_timers_after_break",
+  "bg_blur", "hide_messages",
+  "sound_break_start", "sound", "sound_posture", "sound_blink", "sound_smart_pause", "sound_active_after_idle", "sound_overtime_nudge"
+];
+
+const RANGES = [
+  "long_every",
+  "lead_secs",
+  "bg_blur_amount",
+  "volume_break", "volume_reminders", "volume_nudges"
+];
+
+const SELECTS = [
+  "idle_pause", "idle_reset",
+  "bg_mode", "app_theme", "focus_behavior", "alert_position", "sound_pair"
+];
+
+const navTrail = ['general'];
+let navIndex = 0;
+function showPage(id, record = true) {
+  const current = document.querySelector('.menu-item[data-page="' + id + '"]');
+  if (!current) return;
+  if (record && navTrail[navIndex] !== id) {
+    navTrail.splice(navIndex + 1);
+    navIndex = navTrail.push(id) - 1;
+  }
+  document.querySelectorAll('.page').forEach(page => page.classList.toggle('active-page', page.id === id));
+  document.querySelectorAll('[data-page]').forEach(tab => {
+    tab.classList.toggle('active', tab === current);
+    if (tab === current) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+  $('pageTitle').textContent = current.textContent.trim();
+  $('navBack').disabled = navIndex === 0;
+  $('navForward').disabled = navIndex === navTrail.length - 1;
+  document.querySelector('.content').scrollTop = 0;
+  if (id === 'stats') loadStats();
+}
+$('navBack').onclick = () => { if (navIndex > 0) showPage(navTrail[--navIndex], false); };
+$('navForward').onclick = () => { if (navIndex + 1 < navTrail.length) showPage(navTrail[++navIndex], false); };
+showPage('general', false);
+
+const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+dayNames.forEach((label, day) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label.slice(0, 2);
+  button.setAttribute('aria-label', label);
+  button.onclick = () => {
+    const next = s.days ^ (1 << day);
+    if (next) { s.days = next; show(); push(); }
+  };
+  $('officeDays').append(button);
+});
+const TIME_VARS = ["interval_secs", "short_secs", "long_secs", "posture_secs", "blink_secs"];
+let wallpaperPreviewLoaded = false;
+
+async function loadWallpaperPreview() {
+  if (wallpaperPreviewLoaded) return;
+  wallpaperPreviewLoaded = true;
+  try {
+    const url = await invoke("wallpaper_data_url");
+    if (!url) return;
+    document.querySelectorAll(".wallpaper-preview-img").forEach(el => {
+      el.style.backgroundImage = `url("${url}")`;
+    });
+  } catch (e) {}
+}
+
+function refreshControls() {
+  document.querySelectorAll('.bg-choice').forEach(btn => {
+    btn.classList.toggle('sel', !!s && btn.dataset.bgMode === s.bg_mode);
+  });
+  const blurActive = !!s && s.bg_blur;
+  const blurRow = $('blur_amount_row');
+  if (blurRow) {
+    blurRow.style.opacity = blurActive ? '1' : '0.35';
+    blurRow.style.pointerEvents = blurActive ? 'auto' : 'none';
+  }
+  document.querySelectorAll('.wallpaper-preview-img').forEach(el => {
+    el.style.setProperty('--preview-blur', blurActive ? `${s.bg_blur_amount || 0}px` : '0px');
+  });
+}
+
+function show() {
+  if (!s) return;
+  window.WellnessSettings?.render(s, push);
+  window.BrowserStats?.settings(s, push);
+  window.BreakAudio?.settings(s, push);
+  window.GazeAutomation?.show(s, push);
+  [...$('officeDays').children].forEach((button, day) => button.setAttribute('aria-pressed', String(!!(s.days & (1 << day)))));
+  for (const key of ['hours_start', 'hours_end', 'advance_secs', 'daily_snooze_limit', 'break_snooze_limit']) $(key).value = s[key];
+  document.querySelectorAll(".mode").forEach(m => m.classList.toggle("sel", m.dataset.mode === s.mode));
+
+  for (const k of TOGGLES) if ($(k)) $(k).checked = s[k];
+  for (const k of RANGES) if ($(k)) { $(k).value = s[k]; if ($(k+"_num")) $(k+"_num").value = s[k]; }
+  for (const k of SELECTS) if ($(k)) $(k).value = s[k];
+  if ($("long_every")) $("long_every").value = s.long_every;
+
+  if (s.app_theme) {
+    const theme=s.app_theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):s.app_theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="color-scheme"]').setAttribute('content', theme);
+  }
+  // Handle Time fields
+  TIME_VARS.forEach(k => {
+    if (s[k] === undefined) return;
+    const v = s[k];
+    const unitEl = $(k + "_unit");
+    const numEl = $(k);
+    const sliderEl = $(k + "_slider");
+
+    // Choose unit based on value (if divisible by 60, use minutes, else seconds)
+    if (!unitEl.dataset.userEdited) {
+       unitEl.value = (v % 60 === 0 && v >= 60) ? "60" : "1";
+    }
+
+    const mult = +unitEl.value;
+    numEl.value = +(v / mult).toFixed(1);
+
+    if (sliderEl) {
+      sliderEl.value = v;
+      // adjust slider max/step if in seconds mode so it's smooth
+      if (mult === 1) {
+        sliderEl.step = 5;
+      } else {
+        sliderEl.step = 60;
+      }
+    }
+  });
+  refreshControls();
+  loadWallpaperPreview();
+  window.breakScreenSettings?.show(s, () => { show(); push(); });
+  window.activitySettings?.show(s, () => { show(); push(); });
+}
+
+function push() {
+  clearTimeout(timer);
+  timer = setTimeout(() => invoke("set_settings", { s }), 180);
+}
+
+function wire() {
+  $('previewAdvance').onclick = () => invoke('preview_advance_alert');
+  for (const key of ['hours_start','hours_end','advance_secs', 'daily_snooze_limit', 'break_snooze_limit']) {
+    $(key).onchange = () => {
+      s[key] = Math.round(Math.max(+$(key).min, Math.min(+$(key).max, Number($(key).value) || +$(key).min)));
+      $(key).value = s[key];
+      push();
+    };
+  }
+  document.querySelectorAll(".menu-item").forEach(n => n.onclick = () => showPage(n.dataset.page));
+  document.querySelectorAll(".mode").forEach(m => m.onclick = () => { s.mode = m.dataset.mode; show(); push(); });
+
+  for (const k of TOGGLES) if ($(k)) $(k).onchange = () => { s[k] = $(k).checked; show(); push(); };
+  for (const k of RANGES) if ($(k)) {
+    $(k).oninput = () => { s[k] = +$(k).value; if ($(k+"_num")) $(k+"_num").value = s[k]; refreshControls(); push(); };
+    if ($(k+"_num")) {
+      $(k+"_num").oninput = () => { s[k] = +$(k+"_num").value; $(k).value = s[k]; refreshControls(); push(); };
+    }
+  }
+  for (const k of SELECTS) if ($(k)) $(k).onchange = () => {
+    const v = $(k).value; s[k] = isNaN(v) ? v : +v; push();
+  };
+  document.querySelectorAll('.bg-choice').forEach(btn => {
+    btn.onclick = () => {
+      s.bg_mode = btn.dataset.bgMode;
+      if ($('bg_mode')) $('bg_mode').value = s.bg_mode;
+      if (s.bg_mode === 'wallpaper') loadWallpaperPreview();
+      show();
+      push();
+    };
+  });
+
+  // Live Nudge Previews
+  $('alert_position').addEventListener('change', () => {
+    const kind = $('posture').checked && !$('blink').checked ? 'posture' : 'blink';
+    setTimeout(() => invoke('test_nudge', { kind }), 250);
+  });
+  $('blink').addEventListener('change', e => { if (e.target.checked) setTimeout(() => invoke('test_nudge', { kind: 'blink' }), 250); });
+  $('posture').addEventListener('change', e => { if (e.target.checked) setTimeout(() => invoke('test_nudge', { kind: 'posture' }), 250); });
+  $('prebreak').addEventListener('change', e => { if (e.target.checked) setTimeout(() => invoke('test_nudge', { kind: 'test_prebreak' }), 250); });
+  $('preview_blink').onclick = e => { e.preventDefault(); e.stopPropagation(); invoke('test_nudge', { kind: 'blink' }); };
+  $('preview_posture').onclick = e => { e.preventDefault(); e.stopPropagation(); invoke('test_nudge', { kind: 'posture' }); };
+  $('test_prebreak_cursor').onclick = e => { e.preventDefault(); e.stopPropagation(); invoke('test_prebreak_sequence'); };
+  $('test_debt_nudge').onclick = e => { e.preventDefault(); e.stopPropagation(); invoke('test_nudge', { kind: 'debt' }); };
+  $('test_break_overlay').onclick = e => { e.preventDefault(); e.stopPropagation(); invoke('break_now'); };
+  $('contact_issues').onclick = () => invoke('open_contact', { kind: 'issues' });
+  $('contact_email').onclick = () => invoke('open_contact', { kind: 'email' });
+  $('reset_settings').onclick = async e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!confirm('Reset all settings to the recommended defaults?')) return;
+    s = await invoke('reset_settings');
+    show();
+  };
+
+  if ($("long_every")) $("long_every").oninput = () => { s.long_every = +$("long_every").value; push(); };
+
+  TIME_VARS.forEach(k => {
+    const unitEl = $(k + "_unit");
+    const numEl = $(k);
+    const sliderEl = $(k + "_slider");
+
+    if (unitEl && numEl) {
+      unitEl.onchange = () => {
+        unitEl.dataset.userEdited = "true";
+        s[k] = Math.round(+numEl.value * +unitEl.value);
+        show(); push();
+      };
+      numEl.oninput = () => {
+        s[k] = Math.round(+numEl.value * +unitEl.value);
+        if (sliderEl) sliderEl.value = s[k];
+        push();
+      };
+    }
+    if (sliderEl) {
+      sliderEl.oninput = () => {
+        s[k] = +sliderEl.value;
+        show(); push();
+      };
+    }
+  });
+}
+
+// ---- Stats page ----
+const RING_CIRC = 2 * Math.PI * 52;
+function fmtDur(secs=0){
+  secs = Math.max(0, Math.round(secs || 0));
+  const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (secs >= 60) return `${m}m`;
+  return `${secs}s`;
+}
+function scoreColor(v){ return v >= 90 ? '#4ade80' : v >= 60 ? '#fbbf24' : '#ef4444'; }
+function scoreMessage(day){
+  if(!day?.screen_secs)return 'Not enough screen time yet';
+  const losses=[];
+  if(day.skipped)losses.push(day.skipped+' skipped · −'+Math.round(40-day.adherence)+' points');
+  if(day.discipline<59.5)losses.push('Long focus sessions · −'+Math.round(60-day.discipline)+' points');
+  return losses.join(' / ') || 'Consistent focus sessions and breaks';
+}
+function localDate(date){
+  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+let expandedUsage=false, followToday=true, statsRequest=0;
+function weekday(dateStr){
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return isNaN(d) ? '' : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+}
+function adherenceClass(d){
+  const total = (d.taken || 0) + (d.skipped || 0);
+  if (!total) return '';
+  const a = (d.taken || 0) / total;
+  return a >= 0.8 ? 'good' : a >= 0.5 ? 'mid' : 'bad';
+}
+async function loadStats(){
+  const request=++statsRequest, daysRequested=Number($('statsPeriod').value);
+  const today=localDate(new Date()), dateControl=$('statsDate');
+  dateControl.max=today;
+  if(followToday || !dateControl.value || dateControl.value>today)dateControl.value=today;
+  const selectedDate=dateControl.value;
+  let st;
+  try { st=await invoke('get_stats',{historyDays:selectedDate===today?daysRequested:365}); } catch { return; }
+  if(request!==statsRequest)return;
+  const earliest = new Date(selectedDate+'T12:00:00');
+  earliest.setDate(earliest.getDate()-daysRequested+1);
+  const threshold=localDate(earliest);
+  const records=st.days.filter(d=>d.date>=threshold && d.date<=selectedDate);
+  const selectedDay=records.find(d=>d.date===selectedDate);
+  window.BrowserStats?.period(records);
+  $('exportStats').onclick = () => {
+    const lines = ['Date,Active seconds,Rest seconds,Breaks taken,Planned breaks,Skipped,Advance skips,Snoozes,Screen score',
+      ...records.map(d=>[d.date,d.screen_secs,d.break_secs,d.taken,d.planned_taken,d.skipped,d.advance_skipped||0,d.snoozed,d.screen_secs?Math.round(d.discipline+d.adherence):""].join(','))];
+    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.download = 'GazeOff-activity.csv'; link.href = url; link.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 30000);
+  };
+  const apps = new Map(), domains=new Map();
+  let rest=0,taken=0,skipped=0,pauses=0;
+  for(const d of records){
+    rest+=d.break_secs; taken+=d.taken; skipped+=d.skipped; pauses+=d.snoozed;
+    const totals = new Map(Object.entries(d.app_seconds||{}));
+    if(s?.combined_usage){
+      for(const [browser,sites] of Object.entries(d.website_seconds||{})){
+        let recorded=0;
+        for(const [domain,seconds] of Object.entries(sites)){
+          domains.set(domain,(domains.get(domain)||0)+seconds);recorded+=seconds;
+        }
+        if(totals.has(browser))totals.set(browser,Math.max(0,totals.get(browser)-recorded));
+      }
+    }
+    for(const [name,seconds] of totals)if(seconds)apps.set(name,(apps.get(name)||0)+seconds);
+  }
+  $('periodSummary').textContent=taken+' breaks taken · '+skipped+' skipped · '+pauses+' snoozed · '+fmtDur(rest)+' rested';
+  const usage=[...apps,...domains].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  $('allUsage').hidden=usage.length<=12;
+  $('allUsage').textContent=expandedUsage?'Show fewer':'Show all ('+usage.length+')';
+  const appRows=(expandedUsage?usage:usage.slice(0,12)).map(([name,secs])=>{
+    const row=document.createElement('div');row.className='row';
+    const label=document.createElement('span');label.className='label';label.textContent=name;
+    const value=document.createElement('span');value.textContent=fmtDur(secs);row.append(label,value);return row;
+  });
+  $('appUsage').replaceChildren(...appRows);
+  const available=!!selectedDay?.screen_secs;
+  const score=available?Math.round(selectedDay.discipline+selectedDay.adherence):0;
+  const ring = $('scoreRing');
+  ring.style.strokeDasharray = `${(RING_CIRC * score / 100).toFixed(1)} ${RING_CIRC.toFixed(1)}`;
+  ring.style.stroke = available?scoreColor(score):'var(--c-ink-soft)';
+  $('scoreNum').textContent = available?score:'–';
+  $('scoreNum').style.color = available?scoreColor(score):'var(--c-ink-soft)';
+  $('scoreMsg').textContent = scoreMessage(selectedDay);
+  $('scoreSub').textContent=selectedDate===today?"Today's screen score":selectedDate;
+  const t=selectedDay||{};
+  $('statScreen').textContent = fmtDur(t.screen_secs);
+  $('statBreaks').textContent = t.taken || 0;
+  $('statBreakTime').textContent = fmtDur(t.break_secs);
+  $('statStreak').textContent = selectedDate===today?(st.streak||0):'–';
+  const days = records;
+  const maxScreen = Math.max(1, ...days.map(d => d.screen_secs || 0));
+  const bars = $('bars');
+  bars.style.setProperty('--columns',Math.max(7,days.length));
+  const existingBars = new Map(Array.from(bars.children).map(col => [col.dataset.date, col]));
+  const liveDates = new Set(days.map(d => d.date));
+  for (const [date, col] of existingBars) {
+    if (!liveDates.has(date)) col.remove();
+  }
+  days.forEach(d => {
+    let col = existingBars.get(d.date);
+    if (!col) {
+      col = document.createElement('div'); col.className = 'bar-col'; col.tabIndex = 0; col.dataset.date = d.date;
+      const tip = document.createElement('div'); tip.className = 'bar-tooltip';
+      tip.appendChild(document.createElement('strong'));
+      tip.appendChild(document.createElement('span'));
+      tip.appendChild(document.createElement('span'));
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const lab = document.createElement('div'); lab.className = 'bar-day';
+      col.appendChild(tip); col.appendChild(bar); col.appendChild(lab); bars.appendChild(col);
+    }
+    const bar = col.querySelector('.bar');
+    bar.className = 'bar ' + adherenceClass(d);
+    bar.style.height = `${Math.max(3, (d.screen_secs || 0) / maxScreen * 100)}%`;
+    const total = (d.taken || 0) + (d.skipped || 0);
+    const ratio = total ? (d.taken || 0) / total : 0;
+    const rhythm = !total ? 'No break data' : ratio >= 0.8 ? 'Kept a good rhythm' : ratio >= 0.5 ? 'Some breaks slipped' : 'Most breaks skipped';
+    const summary = `${weekday(d.date)} · ${fmtDur(d.screen_secs)} screen · ${d.taken || 0} taken · ${d.skipped || 0} skipped · ${rhythm}`;
+    col.setAttribute('aria-label', summary);
+    const tipParts = col.querySelector('.bar-tooltip').children;
+    tipParts[0].textContent = `${weekday(d.date)} · ${fmtDur(d.screen_secs)} screen`;
+    tipParts[1].textContent = `${d.taken || 0} taken · ${d.skipped || 0} skipped`;
+    tipParts[2].textContent = rhythm;
+    col.querySelector('.bar-day').textContent = weekday(d.date);
+  });
+}
+$('statsPeriod').onchange=loadStats;
+$('statsDate').onchange=()=>{followToday=false;loadStats();};
+$('statsToday').onclick=()=>{followToday=true;loadStats();};
+$('allUsage').onclick=()=>{expandedUsage=!expandedUsage;loadStats();};
+try {
+  window.__TAURI__.event.listen('snap', ({payload}) => {
+    if(s?.app_theme==='system')document.documentElement.dataset.theme=payload.app_theme;
+    if ($('stats').classList.contains('active-page')) loadStats();
+  });
+} catch(e) {}
+
+window.__refreshSettings = () => invoke("get_settings").then(v => { s = v; show(); });
+invoke("get_settings").then(v => { s = v; show(); wire(); });
+loadStats();
+addEventListener("contextmenu", e => e.preventDefault());
+</script>
+</body>
+</html>

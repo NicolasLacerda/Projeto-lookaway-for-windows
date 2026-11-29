@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Planned break</title>
+<style>
+:root{color-scheme:dark;--bg:#242429;--ink:#faf9fc;--sub:#bdbac5;--line:#ffffff20;--button:#ffffff15}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f4f8;--ink:#1d1d22;--sub:#615d69;--line:#0002;--button:#0001}
+*{box-sizing:border-box}body{margin:0;padding:17px 18px;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",sans-serif;height:100vh;border:1px solid var(--line)}
+header{display:flex;align-items:center;gap:12px}.icon{display:grid;place-items:center;background:var(--button);border-radius:11px;width:42px;height:42px;font-size:23px}
+h1{font-size:17px;margin:0;max-width:244px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}p{margin:2px 0 0;color:var(--sub)}
+footer{display:flex;gap:6px;margin-top:25px}button{border:1px solid var(--line);border-radius:7px;background:var(--button);color:var(--ink);font:inherit;cursor:pointer;padding:6px 11px}
+button:first-child{background:#cdb9ff;color:#251944;font-weight:600}button:hover{filter:brightness(1.1)}button:focus-visible{outline:2px solid #cdb9ff}
+</style></head><body>
+<header><span class="icon" id="icon"></span><div><h1 id="name">Planned break</h1><p id="duration"></p></div></header>
+<footer><button data-action="start">Start now</button><button data-action="snooze">+5 min</button><button data-action="skip">Skip today</button></footer>
+<script>
+const {invoke}=window.__TAURI__.core;
+let occurrence;
+function show(data){
+  if(!data)return;
+  occurrence=data;
+  document.querySelector('[data-action="snooze"]').disabled=!data.can_snooze;
+  document.documentElement.dataset.theme=data.theme;
+  document.getElementById('icon').textContent=data.icon||'◷';
+  document.getElementById('name').textContent=data.title;
+  document.getElementById('duration').textContent=Math.ceil(data.remaining/60)+' min · Planned break';
+}
+window.__TAURI__.event.listen('planned-prompt', e=>show(e.payload)).then(()=>invoke('planned_prompt_state').then(show));
+document.querySelector('footer').onclick=e=>{
+  if(occurrence && e.target.dataset.action) invoke('planned_action',{id:occurrence.id,occurrence:occurrence.occurrence,action:e.target.dataset.action});
+};
+addEventListener('contextmenu',e=>e.preventDefault());
+</script></body></html>

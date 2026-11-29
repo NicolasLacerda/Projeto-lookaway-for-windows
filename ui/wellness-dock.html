@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="color-scheme" content="dark">
+<script src="wellness-icons.js"></script>
+<style>
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:transparent; }
+  body { display:flex; justify-content:center; align-items:center; gap:4px; }
+  button { display:grid; place-items:center; width:44px; height:44px; padding:11px; border:0;
+    border-radius:50%; cursor:pointer; color:#fff5f8;
+    background:linear-gradient(145deg,#34353bd9,#0d0d13ed 42%,#30303cce);
+    box-shadow:inset .5px 1px 1px #ffffff9c,inset -.5px -1px 2px #c5c9e099,0 2px 4px #09091052;
+    animation:arrive .38s ease-out; }
+  svg { width:100%; height:100%; filter:drop-shadow(0 0 3px #ff86b5a8); }
+  button:hover,button:focus-visible { outline:1px solid white; }
+  button:hover svg:first-child, button svg:last-child {display:none;}
+  button:hover svg:last-child {display:block;}
+  @keyframes arrive { from {opacity:0;transform:translateY(-7px) scale(.8);} }
+  @media(prefers-reduced-motion:reduce){button{animation:none;}}
+</style></head><body>
+<script>
+window.__TAURI__.event.listen('wellness-dock-items', ({payload}) => {
+  document.body.replaceChildren(...payload.map(c => {
+    const button = document.createElement('button');
+    button.title = 'Complete ' + c.title;
+    button.setAttribute('aria-label', button.title);
+    button.innerHTML = WellnessIcons.markup(c.icon) + WellnessIcons.markup('check');
+    button.onclick = () => window.__TAURI__.core.invoke('complete_wellness_reminder', {id:c.id});
+    return button;
+  }));
+});
+</script></body></html>

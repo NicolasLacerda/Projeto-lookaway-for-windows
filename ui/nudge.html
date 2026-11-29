@@ -1,0 +1,461 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<script src="wellness-icons.js"></script>
+<script src="wellness-ripple.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  :root {
+    --bg: rgba(24, 24, 28, 0.75);
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #f0f0f0;
+    --sub: rgba(240, 240, 240, 0.62);
+    --display: "Fraunces", Georgia, serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  :root[data-theme="light"] {
+    --bg: rgba(250, 250, 250, 0.85);
+    --border: rgba(0, 0, 0, 0.1);
+    --text: #111;
+    --sub: #555;
+  }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: transparent; color: var(--text); font-family: var(--display);
+  }
+
+  body {
+    display: flex; align-items: center; justify-content: center; padding: 4px;
+    opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease;
+    transform: translateY(8px) scale(0.96);
+  }
+  body.in {
+    opacity: 1; transform: translateY(0) scale(1);
+  }
+  .borderless-icon { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 29px; }
+  #pill {position:relative;z-index:1;}
+  .ripple-surface {position:fixed;inset:0;width:100%;height:100%;pointer-events:none;}
+  .art-slot { display: grid; place-items: center; padding-bottom: 22px; zoom: var(--size, 1); }
+  .no-label .art-slot { padding-bottom: 0; }
+  .art-slot.water-icon { padding: 0; border: 0; background: none; }
+  button.art-slot.water-icon { cursor: pointer; }
+  button.art-slot.water-icon:focus-visible .reminder-track { outline: 2px solid white; }
+  .art-slot.water-icon .reminder-art { width: max-content; max-width: calc((100vw - 12px) / var(--size, 1)); height: auto; }
+  .art-slot.water-icon .reminder-motion { position: relative; display: grid; justify-items: center; height: auto; }
+  .art-slot.water-icon .reminder-track { position: relative; width: 88px; height: 88px; }
+  .art-slot.water-icon .reminder-label { position: static; transform: none; margin-top: 5px;
+    max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+  .art-slot.water-icon.manual .reminder-track { animation-name: track-in; }
+  .art-slot.water-icon.manual .reminder-face { animation-name: face-in; }
+  .art-slot.water-icon.manual .reminder-label { animation-name: label-in; }
+  .borderless-icon.no-label { padding-bottom: 0; }
+  .borderless-icon.no-label .reminder-label { display: none; }
+  body:has(.borderless-icon) { transition: none; transform: none; }
+  .reminder-art {
+    position: relative; width: 88px; height: 88px;
+  }
+  .posture-icon .reminder-art { height: 298px; }
+  .reminder-motion { position: absolute; width: 100%; height: 88px; }
+  .posture-icon .reminder-motion {
+    animation: posture-rise 1.32s .88s both linear, posture-trail 1.32s .88s both linear;
+  }
+  .liquid .posture-icon .reminder-art { height: 352px; }
+  .liquid .posture-icon .reminder-motion {
+    animation: liquid-rise 1.47s .80s both linear, liquid-trail 1.47s .80s both linear;
+  }
+  .reminder-track {
+    position: absolute; inset: 0;
+    border-radius: 44px; background: rgba(0,0,0,.52);
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.09);
+    transform-origin: 50% 44px;
+    animation: track-in .55s cubic-bezier(.15,.65,.3,1) both,
+               track-out .65s var(--track-exit) cubic-bezier(.3,0,.23,1) forwards;
+  }
+  .reminder-face {
+    position: absolute; top: 8px; left: 8px; width: 72px; height: 72px;
+    animation: face-in .53s .36s both, face-out .28s var(--face-exit) ease-in forwards;
+  }
+  .blink-lid { animation: blink-lids 1.52s linear both; }
+  .arrow-tip { animation: arrow-unfold .64s .87s ease-in-out both; }
+  .arrow-stem { animation: arrow-extend .42s 1.06s ease-out both; }
+  .reminder-label {
+    position: absolute; top: calc(100% + 5px); width: max-content;
+    left: 50%; transform: translateX(-50%);
+    color: white; font: 600 14px/18px "Segoe UI", sans-serif;
+    text-shadow: 0 1px 3px #000, 0 0 5px #0009;
+    animation: label-in .22s .46s both, label-out .22s var(--face-exit) forwards;
+  }
+  .reminder-track.glass, .glass-pill {
+    color: #fff7fa;
+    background: radial-gradient(ellipse at 10% 1%, #81798320, transparent 27%),
+      radial-gradient(ellipse at 65% 119%, #9d9baa35, transparent 42%),
+      linear-gradient(177deg, #09070bd9, #070508dc 29%, #110a11c2 61%, #352b339e 88%, #464a546e);
+    box-shadow: inset 0 .6px 1px #ffffffe0, inset .65px 0 1px #ffffff52,
+      inset -1px -1px 1.3px #d4dafa82, inset 0 -3px 7px #a6accc24,
+      inset 0 3px 7px #090a0e70, 0 2px 7px #08080d32;
+  }
+  .reminder-track.glass { isolation: isolate; }
+  .glass .reminder-face { overflow: visible; }
+  .glass .luminous { filter: drop-shadow(0 0 2.6px #ff9bbbaa) drop-shadow(0 0 7px #ff627f9c); }
+  .glass .arrow-tip, .glass .arrow-stem { stroke-width: 6.25px; }
+  .glass .arrow-tip { animation: liquid-arrow .83s .78s linear both; }
+  .glass .arrow-stem { animation: arrow-extend .41s .94s ease-out both; }
+  .liquid .reminder-track { animation: track-in .55s cubic-bezier(.16,.60,.27,1) both,
+    track-out .37s var(--liquid-exit) cubic-bezier(.35,0,.28,1) forwards; }
+  .liquid .reminder-face { animation: face-in .48s .39s both,
+    face-out .16s var(--liquid-face-exit) ease-in forwards; }
+  .ripple-on:not(.settled):not(.has-wave-sample) .reminder-track::before, .ripple-on:not(.settled):not(.has-wave-sample) .custom-title::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    border: 1px solid #d2e3ff70; box-shadow: 0 1px 2px #a5b7d850, inset 0 1px 1px #17162766;
+    animation: ring-out .93s .12s both cubic-bezier(.13,.52,.3,1);
+  }
+  @keyframes ring-out { 0% { transform: scale(.66); opacity: 0; } 24% { opacity: .55; } 100% { transform: scale(1.35); opacity: 0; } }
+  .custom-stack { display: grid; justify-items: center; gap: 13px; min-width: 0;
+    padding-top: var(--custom-top); padding-bottom: var(--custom-bottom); }
+  .combined-icons:has(.posture-icon) .custom-stack { transform: translateY(var(--group-lift)); }
+  .custom-row { display: flex; align-items: center; gap: 0; max-width: 100%; height: 70px;
+    zoom: var(--size, 1); animation: held-rise 2.45s linear both; }
+  .custom-row:not(.manual) { animation: free-rise 2.32s linear both,
+    pill-leave .44s var(--custom-exit) ease-in forwards; }
+  .custom-title, .check-button {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 35px; height: 70px;
+  }
+  .custom-title { max-width: min(448px, 66vw); min-width: 0; }
+  .custom-copy { display: flex; align-items: center; gap: 9px; padding: 0 26px; min-width: 0;
+    font: 600 20px/1.2 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    filter: drop-shadow(0 0 3px #ff829878) drop-shadow(0 0 8px #ff779586);
+    animation: copy-arrive .34s .11s both; }
+  .custom-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .custom-copy svg { width: 27px; height: 27px; flex-shrink: 0; }
+  .custom-row[data-icon=drop] .custom-copy svg { margin-inline: -4.5px; }
+  .capsule-skin { position: absolute; inset: 0; border-radius: inherit;
+    animation: capsule-open .49s cubic-bezier(.12,.72,.22,1) both; }
+  .custom-row:not(.manual) .capsule-skin, .completing .capsule-skin {
+    animation: capsule-open .49s cubic-bezier(.12,.72,.22,1) both,
+      capsule-close .39s var(--custom-exit) cubic-bezier(.48,0,.75,1) forwards; }
+  .custom-row:not(.manual) .custom-copy { animation: copy-arrive .34s .11s both,
+      copy-leave .19s var(--custom-exit) forwards; }
+  .check-button { width: 70px; margin-left: 9px; flex-shrink: 0; cursor: pointer; padding: 0; overflow: hidden;
+    animation: check-arrive .48s var(--check-delay) both cubic-bezier(.22,.61,.28,1); }
+  .check-button svg { width: 32px; height: 32px; flex-shrink: 0; filter: drop-shadow(0 0 4px #ff7795a0); }
+  .check-button:hover, .check-button:focus-visible { color: white; outline: 1px solid #ffffffbb; }
+  .settled *, .settled .custom-row.manual { animation: none !important; }
+  .custom-row.completing { animation: confirm-rise .36s ease-in forwards !important; }
+  .custom-row.completing .capsule-skin { animation: capsule-close .36s ease-in forwards !important; }
+  .custom-row.completing .custom-copy, .custom-row.completing .check-button {
+    animation: copy-leave .16s ease-in both !important; }
+  @keyframes copy-arrive { from { opacity: 0; filter: blur(3px); transform: scale(.78); } }
+  @keyframes copy-leave { to { opacity: 0; transform: scale(.55); } }
+  @keyframes capsule-open {
+    from { inset: 40% calc(50% - 7px); }
+    30% { inset: 11% calc(50% - 34px); }
+    to { inset: 0; }
+  }
+  @keyframes capsule-close { from { inset: 0; } 60% { inset: 13% calc(50% - 27px); }
+    to { inset: 47% calc(50% - 3px); opacity: 0; } }
+  @keyframes check-arrive { from { opacity: 0; visibility: hidden; margin-left: 0; width: 0; transform: scale(.3); }
+    1% { visibility: visible; } to { opacity: 1; margin-left: 9px; width: 70px; transform: none; } }
+  @keyframes held-rise {
+    0% { transform: translateY(136px); } 9% { transform: translateY(102px); }
+    17% { transform: translateY(73px); } 25% { transform: translateY(54px); }
+    34% { transform: translateY(39px); } 42% { transform: translateY(28px); }
+    50% { transform: translateY(19px); } 58% { transform: translateY(13px); }
+    66% { transform: translateY(8px); } 75% { transform: translateY(5px); }
+    83% { transform: translateY(2px); } 100% { transform: none; }
+  }
+  @keyframes free-rise {
+    0% { transform: translateY(126px); } 10% { transform: translateY(104px); }
+    20% { transform: translateY(88px); } 37% { transform: translateY(66px); }
+    52% { transform: translateY(50px); } 100% { transform: none; }
+  }
+  @keyframes pill-leave { from { transform: none; } to { transform: translateY(-69px); opacity: 0; } }
+  @keyframes confirm-rise { from { transform: none; } to { transform: translateY(-39px); opacity: 0; } }
+  @keyframes track-in { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes track-out { from { transform: scale(1); } to { transform: scale(0); } }
+  @keyframes face-in {
+    0% { opacity: 0; transform: scale(0); }
+    51% { opacity: 1; transform: scale(1.08); }
+    72% { transform: scale(1.035); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes face-out { to { opacity: 0; transform: scale(0); } }
+  @keyframes label-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes label-out { to { opacity: 0; } }
+  @keyframes blink-lids {
+    0%, 42%, 53%, 69%, 87% { d: path("M -16.5 -4 Q -13 -2 -8 0 Q -13 2 -16.5 4"); }
+    46% { d: path("M -17 -2.2 Q -14 -1 -9 0 Q -14 1 -17 2.2"); }
+    59%, 62%, 75%, 80% { d: path("M -18 0 Q -15 0 -12.5 0 Q -10 0 -7 0"); }
+    94% { d: path("M -19.5 -.5 Q -17.8 -6.3 -12.5 -6.3 Q -7.2 -6.3 -5.5 -.5"); }
+    100% { d: path("M -19.5 1 Q -17.8 -4.7 -12.5 -4.7 Q -7.2 -4.7 -5.5 1"); }
+  }
+  @keyframes posture-rise {
+    0% { transform: translateY(210px); }
+    6% { transform: translateY(195px); }
+    24% { transform: translateY(87px); }
+    36% { transform: translateY(45px); }
+    48% { transform: translateY(21px); }
+    63% { transform: translateY(7.5px); }
+    79% { transform: translateY(2px); }
+    100% { transform: translateY(0); }
+  }
+  @keyframes posture-trail {
+    0%, 100% { height: 88px; }
+    9% { height: 125px; }
+    17% { height: 165px; }
+    27% { height: 195px; }
+    34% { height: 184px; }
+    47% { height: 140px; }
+    62% { height: 111px; }
+    78% { height: 96px; }
+  }
+  @keyframes liquid-rise {
+    from { transform: translateY(264px); }
+    4.5% { transform: translateY(251px); } 9% { transform: translateY(215px); }
+    13.5% { transform: translateY(176px); } 18% { transform: translateY(130px); }
+    22.5% { transform: translateY(99px); } 27% { transform: translateY(79px); }
+    32% { transform: translateY(59px); } 36% { transform: translateY(43px); }
+    41% { transform: translateY(31px); } 45% { transform: translateY(23px); }
+    50% { transform: translateY(16px); } 55% { transform: translateY(11px); }
+    59% { transform: translateY(8px); } 68% { transform: translateY(4px); }
+    82% { transform: translateY(1px); } to { transform: none; }
+  }
+  @keyframes liquid-trail {
+    0%, 100% { height: 88px; } 9% { height: 118px; } 14% { height: 168px; }
+    18% { height: 214px; } 23% { height: 252px; } 27% { height: 253px; }
+    32% { height: 235px; } 36% { height: 211px; } 41% { height: 185px; }
+    45% { height: 162px; } 55% { height: 143px; } 59% { height: 120px; }
+    68% { height: 103px; } 77% { height: 94px; } 86% { height: 90px; }
+  }
+  @keyframes liquid-arrow {
+    from { d: path("M -13 7 L 0 -9 L 13 7"); }
+    32% { d: path("M -1.5 6 L 0 -12 L 1.5 6"); }
+    to { d: path("M -12 -1 L 0 -16.5 L 12 -1"); }
+  }
+  @keyframes arrow-unfold {
+    0% { d: path("M -12.5 5.5 L 0 -9 L 12.5 5.5"); }
+    42% { d: path("M -2 5.5 L 0 -10 L 2 5.5"); }
+    100% { d: path("M -11.5 -1 L 0 -15 L 11.5 -1"); }
+  }
+  @keyframes arrow-extend { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+
+  .borderless-text {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: flex-start;
+    background: transparent; cursor: pointer;
+  }
+  .borderless-text:hover { transform: scale(1.05); }
+  .blue-text {
+    font-size: 16px; font-weight: 700; font-family: var(--display);
+    color: #00C9FF;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .prebreak-countdown {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: flex-start;
+    background: transparent; pointer-events: none;
+  }
+  .countdown-number {
+    display: inline-flex; gap: 8px; align-items: center; min-width: 180px; padding: 6px 12px 6px 6px;
+    border: 1px solid #ffffff30; border-radius: 16px;
+    background: rgba(22, 20, 27, .76); backdrop-filter: blur(30px); color: #fff;
+    font: 500 16px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    box-shadow: inset 0 1px .5px #ffffff15, 0 2px 7px #08080d42;
+    font-variant-numeric: tabular-nums;
+  }
+  .countdown-number img { width: 26px; height: 26px; }
+  .debt-card {
+    width: max-content; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .debt-copy { min-width: 0; }
+  .debt-title {
+    font-size: 13px; font-weight: 700; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .debt-subtitle {
+    margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--sub);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .borderless-icon *, .borderless-icon *::before, .posture-icon .reminder-motion { animation: none !important; }
+    .borderless-icon *::before { display: none; }
+    .posture-icon .reminder-motion { transform: translateY(105px); }
+    .liquid .posture-icon .reminder-motion { animation: none; transform: translateY(132px); }
+    .custom-row.completing, .custom-row.completing * { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="pill" id="pill">
+    <!-- Rendered content goes here -->
+  </div>
+
+<script>
+const listen = window.__TAURI__?.event?.listen || (async()=>{});
+const $ = id => document.getElementById(id);
+
+function reminderArt({kind, icon}, glass) {
+  const lid = '<path class="blink-lid" d="M -19.5 1 Q -17.8 -4.7 -12.5 -4.7 Q -7.2 -4.7 -5.5 1"/>';
+  const glyphs = {
+    blink: `${lid}<g transform="scale(-1 1)">${lid}</g>`,
+    water: `<g class="water-glyph" transform="scale(1.6667) translate(-12 -12)"
+      fill="none" stroke="currentColor" stroke-width="1.9">${WellnessIcons.shape(icon)}</g>`,
+    posture: `
+    <path class="arrow-tip" d="M -11.5 -1 L 0 -15 L 11.5 -1"/>
+    <path class="arrow-stem" d="M 0 -15 V 15" stroke-dasharray="30"/>`
+  };
+  const glyph = glyphs[kind];
+  return `<div class="reminder-art"><div class="reminder-motion">
+    <div class="reminder-track ${glass ? 'glass' : ''}">
+      <svg class="reminder-face" viewBox="-36 -36 72 72" aria-hidden="true">
+        <defs>
+          <linearGradient id="face-color-${kind}" x1="0" y1="1" x2="1" y2="0">
+            <stop stop-color="#e563d7"/><stop offset=".53" stop-color="#ed539c"/>
+            <stop offset="1" stop-color="#f68b00"/>
+          </linearGradient>
+          <mask id="face-cutout-${kind}" maskUnits="userSpaceOnUse" x="-36" y="-36" width="72" height="72">
+            <circle r="36" fill="white"/>
+            <g color="black" fill="none" stroke="black" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>
+          </mask>
+        </defs>
+        ${glass ? `<g class="luminous" color="#fff5f8" fill="none" stroke="#fff5f8" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>` :
+          `<circle r="36" fill="url(#face-color-${kind})" mask="url(#face-cutout-${kind})"/>`}
+      </svg>
+    </div>
+    <div class="reminder-label"></div>
+  </div></div>`;
+}
+
+function renderWellness(p, pill) {
+  const cards = p.items?.length ? p.items : [{kind:p.kind, size:100}];
+  const single = cards.length === 1 ? cards[0].kind + '-icon' : 'combined-icons';
+  pill.className = ['borderless-icon', single, p.show_reminder_text === false ? 'no-label' : '',
+    p.ripple !== false ? 'ripple-on' : '', p.material === 'classic' ? 'classic' : 'liquid', p.settled ? 'settled' : ''].join(' ');
+  const remaining = Math.max(0, (p.expires_at_ms ?? Date.now() + 4000) - Date.now());
+  pill.style.setProperty('--face-exit', Math.max(0, remaining - 850) + 'ms');
+  pill.style.setProperty('--track-exit', Math.max(0, remaining - 650) + 'ms');
+  pill.style.setProperty('--liquid-exit', Math.max(0, remaining - 370) + 'ms');
+  pill.style.setProperty('--liquid-face-exit', Math.max(0, remaining - 430) + 'ms');
+  pill.style.setProperty('--custom-exit', Math.max(0, remaining - 440) + 'ms');
+  pill.style.setProperty('--check-delay', cards.some(c => !c.manual) ? Math.max(0, remaining - 300) + 'ms' : '2.38s');
+  const largestCustom = Math.max(0, ...cards.filter(c => c.kind === 'custom').map(c => (c.size || 100)/100));
+  pill.style.setProperty('--group-lift', (-28 * largestCustom) + 'px');
+  pill.style.setProperty('--custom-top', (72 * largestCustom) + 'px');
+  pill.style.setProperty('--custom-bottom', (139 * largestCustom) + 'px');
+  pill.replaceChildren();
+  const stack = document.createElement('div');
+  stack.className = 'custom-stack';
+  if (cards.some(c => c.kind === 'custom')) pill.append(stack);
+  for (const c of cards) {
+    const confirmOnIcon = c.kind === 'water' && c.manual;
+    const el = document.createElement(confirmOnIcon ? 'button' : 'div');
+    el.style.setProperty('--size', String((c.size || 100) / 100));
+    if (c.kind !== 'custom') {
+      el.className = 'art-slot ' + c.kind + '-icon' + (c.manual ? ' manual' : '');
+      el.dataset.reminder = c.id || c.kind;
+      el.innerHTML = reminderArt(c, p.material !== 'classic');
+      el.querySelector('.reminder-label').textContent = c.title ?? {blink:'Blink', posture:'Fix posture', water:'Beber água'}[c.kind];
+      if (confirmOnIcon) bindCompletion(el, el, c);
+      pill.append(el);
+    } else {
+      el.className = 'custom-row' + (c.manual ? ' manual' : '');
+      el.dataset.reminder = c.id;
+      el.dataset.icon = c.icon;
+      const title = document.createElement('div');
+      title.className = 'custom-title';
+      const skin = document.createElement('div');
+      skin.className = 'capsule-skin glass-pill';
+      const content = document.createElement('div');
+      content.className = 'custom-copy';
+      content.innerHTML = WellnessIcons.markup(c.icon);
+      const copy = document.createElement('span');
+      copy.textContent = c.title;
+      content.append(copy);
+      title.append(skin, content);
+      el.append(title);
+      if (c.manual) {
+        const done = document.createElement('button');
+        done.className = 'check-button glass-pill';
+        done.innerHTML = WellnessIcons.markup('check');
+        bindCompletion(done, el, c);
+        el.append(done);
+      }
+      stack.append(el);
+    }
+  }
+  if (p.ripple !== false && !p.settled) {
+    window.WellnessRipple?.start(p.backdrop, [...pill.querySelectorAll('.reminder-motion,.custom-title')]);
+  }
+}
+
+function bindCompletion(button, item, card) {
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Complete ' + card.title);
+  button.onclick = async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    item.classList.add('completing');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const motion = item.getAnimations().find(a => a.animationName === 'confirm-rise');
+      if (motion) await motion.finished.catch(() => {});
+    }
+    try { await window.__TAURI__?.core.invoke('complete_wellness_reminder', {id:card.id}); }
+    catch { button.disabled = false; item.classList.remove('completing'); }
+  };
+}
+
+function render(p) {
+  window.WellnessRipple?.stop();
+  document.body.classList.add('in');
+  if (p.app_theme) {
+    document.documentElement.setAttribute('data-theme', p.app_theme);
+    document.querySelector('meta[name="color-scheme"]').setAttribute('content', p.app_theme);
+  }
+
+  const pill = $('pill');
+  if (['blink','posture','water','custom','combined'].includes(p.kind)) {
+    pill.onclick = null;
+    renderWellness(p, pill);
+  } else if (p.kind === 'prebreak' || p.kind === 'test_prebreak') {
+    pill.className = 'prebreak-countdown';
+    pill.onclick = null;
+    pill.innerHTML = `<span class="countdown-number"><img src="assets/gazeoff.svg" alt="">Starting break in ${p.remain || 5}</span>`;
+  } else if (p.kind === 'test_break') {
+    pill.className = 'borderless-text';
+    pill.onclick = null;
+    pill.innerHTML = `<span class="blue-text">Test: ${p.remain || 5}s</span>`;
+  } else {
+    // Break debt
+    const mins = Math.max(1, p.work_mins || 30);
+    pill.className = 'debt-card';
+    pill.onclick = null;
+    pill.innerHTML = `
+      <div class="debt-copy">
+        <div class="debt-title">${mins} min without break</div>
+        <div class="debt-subtitle">Take the next one.</div>
+      </div>`;
+  }
+}
+
+Promise.resolve(listen('nudge', e => render(e.payload))).then(() => {
+  const label = window.__TAURI__?.window?.getCurrentWindow().label;
+  if (label?.startsWith('wellness-mirror-')) window.__TAURI__.core.invoke('wellness_mirror_ready');
+});
+listen('wellness-done', e => {
+  for (const el of document.querySelectorAll('[data-reminder]')) {
+    if (el.dataset.reminder === e.payload) el.remove();
+  }
+});
+addEventListener('contextmenu', e => e.preventDefault());
+
+</script>
+</body>
+</html>

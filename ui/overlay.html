@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GazeOff · Break</title>
+<link rel="stylesheet" href="break-materials.css">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%;width:100%;margin:0;overflow:hidden;background:transparent}
+  body{font:400 16px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;color:white;user-select:none}
+  .surface{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:#16151c;color:white;opacity:0;transition:opacity .26s ease}
+  body.open .surface{opacity:1}
+  body.split .surface{clip-path:inset(50% 0);opacity:1;transition:clip-path .48s cubic-bezier(.42,0,.58,1)}
+  body.split.open .surface{clip-path:inset(9% 0);transition:clip-path .70s linear(0,.133 10%,.351 20%,.561 30%,.735 40%,.855 50%,.928 60%,.971 70%,.991 80%,.998 90%,1)}
+  .backdrop,#cosmos,#ambient,.cosmos-still,.texture,.wallpaper,.veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .backdrop{background:radial-gradient(ellipse at 15% 100%,var(--glow,#dc9987),transparent 54%),linear-gradient(160deg,var(--zenith,#1c233e),var(--horizon,#6277a2));z-index:-4}
+  #cosmos,#ambient,.cosmos-still{z-index:-3}
+  .cosmos-still{background-color:#14090d;background-position:center;background-size:cover}
+  .wallpaper{background-size:cover;background-position:center;opacity:0;z-index:-3}
+  body.use-wallpaper .wallpaper{opacity:1;transform:scale(var(--scale,1.04));filter:blur(var(--blur,18px))}
+  .texture{z-index:-2;display:none}
+  body.split .texture{display:block}
+  .veil{z-index:-1;background:radial-gradient(ellipse at 50% 46%,#0002 0%,#0004 69%,#0006)}
+  body.cosmic .veil{background:radial-gradient(ellipse 49% 50% at 50% 49%,#110c18ab 0%,#100c165e 48%,transparent 91%),linear-gradient(#0001,#0001)}
+  body.split .veil{background:radial-gradient(ellipse 68% 73% at 34% 36%,transparent 15%,#0004 70%,#0005),linear-gradient(to bottom,transparent 8.9%,#0003 9.2%,transparent 10.1%,transparent 82%,#0004 91%,transparent 91.1%)}
+  body.black .surface{clip-path:none;background:black}
+  body.black :is(.backdrop,.wallpaper,.texture,.veil,#cosmos,#ambient,.cosmos-still){display:none!important}
+  .clock,.stage,.actions{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;text-align:center}
+  .clock{top:max(33px,6vh);gap:6px;font-size:14px;font-weight:600;letter-spacing:.01em;color:#fffd}
+  body.split .clock{top:15.4vh}
+  svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex-shrink:0}
+  .stage{top:50%;transform:translateY(-49%);flex-direction:column;padding:0 clamp(24px,7vw,140px);text-shadow:0 2px 17px #0004}
+  .title{margin:0;max-width:min(20em,100%);font:700 clamp(30px,3.7vw,66px)/1.08 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}
+  .subtitle{margin:14px 0 0;max-width:55ch;font-size:clamp(14px,1.35vw,22px);font-weight:500;line-height:1.45;color:#fffD;text-wrap:balance;overflow-wrap:anywhere}
+  .readout{display:flex;justify-content:center;min-width:4ch;line-height:1.12;font-size:clamp(31px,3vw,52px);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.055em;color:#fffd}
+  .timer-block{margin-top:clamp(20px,4.5vh,60px);padding-top:clamp(15px,2.8vh,36px);position:relative}
+  .timer-block::before{content:"";width:66px;height:1px;background:linear-gradient(90deg,transparent,#fff5,transparent);position:absolute;top:0;left:50%;transform:translateX(-50%)}
+  body.messages-off .timer-block{margin:0;padding:0}
+  body.messages-off .timer-block::before{display:none}
+  .actions{bottom:max(30px,5.2vh);flex-direction:column;gap:8px}
+  body.split .actions{bottom:14.1vh}
+  .action-row{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+  button{display:inline-flex;justify-content:center;align-items:center;gap:7px;background:#fff2;border:1px solid #fff3;border-radius:999px;color:white;min-height:36px;padding:7px 15px;font-family:inherit;font-size:13px;font-weight:600;line-height:1.15;cursor:pointer;backdrop-filter:blur(12px)}
+  button:hover,button:focus-visible,button[aria-expanded="true"]{background:#fff4}
+  button:focus-visible{outline:2px solid white;outline-offset:3px}
+  button svg{width:15px;height:15px}
+  .more{position:relative}
+  #moreButton{padding:7px 10px}
+  .menu{position:absolute;bottom:calc(100% + 9px);right:0;width:190px;display:grid;gap:2px;padding:5px;background:#25252bf5;border:1px solid #fff3;border-radius:12px;box-shadow:0 8px 32px #0004}
+  .menu button{justify-content:flex-start;background:transparent;border:0;border-radius:7px;min-height:32px;padding:6px 10px;font-weight:500}
+  .menu button:hover,.menu button:focus-visible{background:#ffffff21}
+  .key-hint{margin:0;font-size:11px;letter-spacing:.005em;color:#fffb}
+  kbd{font:inherit;padding:0 3px;border:1px solid #fff6;border-radius:3px}
+  .error{font-size:12px;margin:0;color:#ffdddd}
+  body.split .stage{top:47.1%;transform:translateY(-50%)}
+  body.split .title{font-size:clamp(30px,min(5.45vw,5.4vh),78px);letter-spacing:-.036em;font-weight:700;line-height:1.1}
+  body.split .subtitle{margin-top:clamp(10px,1.75vh,23px);font-size:clamp(14px,min(1.96vw,1.95vh),26px);line-height:1.3;font-weight:580}
+  body.split .timer-block{margin-top:clamp(14px,3.7vh,48px);padding-top:clamp(13px,3.65vh,48px)}
+  body.split .readout{font-size:clamp(25px,min(4.03vw,3.95vh),54px);line-height:1.10;letter-spacing:.005em;font-weight:690;color:#fffd}
+  body.split.messages-off .timer-block{margin:0;padding:0}
+  body.split .clock{font-size:clamp(11px,1.62vh,19px)}
+  body.split .key-hint{color:#fffa}
+  body.split .actions{bottom:14.65vh}
+  body.split .actions button{min-height:clamp(30px,3.35vh,41px);padding:6px 15px;font-size:clamp(12px,1.4vh,17px)}
+  body.split .action-row{position:relative}
+  body.split .action-row>.more{position:absolute;left:calc(100% + 7px)}
+  body.split #moreButton{padding:4px 8px;min-height:28px;background:#fff1;border-color:#fff2}
+  body.split .action-row:has(#mainBtn[hidden]):has(#lock[hidden])>.more{position:static}
+  body.split.open :is(.title,.subtitle,.timer-block,.clock,.actions){animation:focus-in .48s var(--delay,.36s) both}
+  body.split .subtitle{--delay:.49s}body.split .timer-block{--delay:.58s}body.split .clock{--delay:.56s}body.split .actions{--delay:.68s}
+  @keyframes focus-in{from{opacity:0;filter:blur(7px);transform:translateY(5px)}to{opacity:1;filter:blur(0);transform:none}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+  @media(max-height:500px){.clock{top:12px}.actions{bottom:12px}.stage{transform:translateY(-54%)}.subtitle{margin-top:6px}.timer-block{margin-top:10px;padding-top:8px}body.split .actions{bottom:calc(9vh + 7px)}body.split .clock{top:calc(9vh + 6px)}.title{font-size:28px}.readout{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="surface">
+  <div class="backdrop"></div><div class="wallpaper" id="wallpaper"></div><div class="cosmos-still" id="cosmosStill" hidden></div><canvas id="cosmos" hidden></canvas><canvas id="ambient" hidden></canvas>
+  <div class="texture" id="material"></div><div class="veil"></div>
+  <div class="clock" id="clockRow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><time id="clock"></time></div>
+  <main class="stage">
+    <h1 class="title" id="headline">Rest your eyes</h1><p class="subtitle" id="message"></p>
+    <div class="timer-block" id="timerBlock"><span class="readout" id="time" role="timer" aria-label="Time remaining"></span></div>
+  </main>
+  <div class="actions">
+    <div class="action-row">
+      <button id="mainBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg><span id="skipText">Skip break</span></button>
+      <button id="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Lock screen</button>
+      <div class="more"><button id="moreButton" aria-label="More break actions" aria-expanded="false" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        <div class="menu" id="moreMenu" hidden>
+          <button data-delay="60">Snooze 1 minute</button><button data-delay="300">Snooze 5 minutes</button><button data-delay="900">Snooze 15 minutes</button>
+          <button id="displayOff">Use black background</button>
+        </div>
+      </div>
+    </div>
+    <p class="key-hint" id="hint"></p><p id="error" class="error" role="status" hidden></p>
+  </div>
+</div>
+<script src="break-messages.js"></script><script src="break-backgrounds.js"></script><script src="break-sky.js"></script><script src="break-ambient.js"></script>
+<script src="break-overlay.js"></script>
+</body>
+</html>

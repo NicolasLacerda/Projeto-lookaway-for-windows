@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="shell" x2=".76" y2="1"><stop stop-color="#403844"/><stop offset=".55" stop-color="#211d24"/><stop offset="1" stop-color="#111014"/></linearGradient>
+  <linearGradient id="rim" x2=".6" y2="1"><stop stop-color="#eac3b17a"/><stop offset=".55" stop-color="#95859564"/><stop offset="1" stop-color="#0000"/></linearGradient>
+  <linearGradient id="light" x1=".05" y1=".9" x2=".94" y2=".08"><stop stop-color="#ec57d8"/><stop offset=".47" stop-color="#f576b3"/><stop offset=".77" stop-color="#fb997b"/><stop offset="1" stop-color="#ffcf81"/></linearGradient>
+  <radialGradient id="gloss" cx=".72" cy=".04" r=".76"><stop stop-color="white" stop-opacity=".44"/><stop offset=".44" stop-color="white" stop-opacity="0"/></radialGradient>
+  <path id="face" d="M22 65c0-18 11-30 31-36 28-9 48-4 54 15 8 23-1 45-20 54-22 11-49 5-60-11-3-5-5-13-5-22z"/>
+</defs>
+<rect x="1.5" y="1.5" width="125" height="125" rx="31" fill="url(#shell)" stroke="url(#rim)" stroke-width="2"/>
+<use href="#face" fill="url(#light)"/><use href="#face" fill="url(#gloss)"/>
+<g fill="none" stroke="#251724" stroke-width="6.7" stroke-linecap="round">
+<path d="M34 68q7 16 17 2"/><path d="M67 68q7 16 17 2"/>
+</g></svg>
